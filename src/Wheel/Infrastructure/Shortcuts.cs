@@ -2,6 +2,9 @@ using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using Winfy.Desktop.Application;
+using Winfy.Desktop.Infrastructure;
+using Winfy.Wheel.Application;
 using Winfy.Wheel.Domain;
 
 namespace Winfy.Wheel.Infrastructure
@@ -10,24 +13,22 @@ namespace Winfy.Wheel.Infrastructure
     /// Atalho das ferramentas e tecla da conversão. A tecla é só observada: nenhum programa deixa de recebê-la, e nada do que é
     /// digitado é guardado.
     /// </summary>
-    sealed class Shortcuts : NativeWindow, IDisposable
+    sealed class Shortcuts : NativeWindow, IShortcuts
     {
         const int Id = 1,
             Space = 0x20;
         readonly WheelOptions options;
-        readonly WinEvent onFront;
-        readonly IntPtr hook;
+        readonly IPointer pointer;
+        readonly WinEvents fronts;
         readonly IntPtr buffer = Marshal.AllocHGlobal(64);
         bool registered;
         public event Action Tools = delegate { },
             Convert = delegate { },
             Escape = delegate { };
 
-        /// <summary>Outro programa já usa o atalho.</summary>
-        public bool Taken { get; private set; }
-
-        public Shortcuts(WheelOptions options)
+        public Shortcuts(WheelOptions options, IPointer pointer)
         {
+            this.pointer = pointer;
             this.options = options;
             CreateHandle(new CreateParams { Caption = "Winfy Atalhos" });
             if (options.Convert)
@@ -47,12 +48,8 @@ namespace Winfy.Wheel.Infrastructure
             }
             if (!options.Tools)
                 return;
-            onFront = delegate
-            {
-                Check();
-            };
             if (!options.InEditors)
-                hook = SetWinEventHook(3, 3, IntPtr.Zero, onFront, 0, 0, 0);
+                fronts = new WinEvents(w => Check()).Watch(WinEvents.Foreground);
             Check();
         }
 
@@ -77,7 +74,6 @@ namespace Winfy.Wheel.Infrastructure
                         ),
                     Space
                 );
-                Taken = !registered;
             }
             else
             {
@@ -124,25 +120,19 @@ namespace Winfy.Wheel.Infrastructure
                     int key = Marshal.ReadInt16(buffer, 30) & 0xFF;
                     if (key == 0x1B)
                         Escape();
-                    else if (Holding && key == (VkKeyScan(options.Key) & 0xFF))
+                    else if (pointer.Holding && key == (VkKeyScan(options.Key) & 0xFF))
                         Convert();
                 }
             }
             base.WndProc(ref m);
         }
 
-        /// <summary>Botão do mouse apertado: pode haver um arquivo sendo arrastado.</summary>
-        public static bool Holding
-        {
-            get { return GetAsyncKeyState(1) < 0 || GetAsyncKeyState(2) < 0; }
-        }
-
         public void Dispose()
         {
             if (registered)
                 UnregisterHotKey(Handle, Id);
-            if (hook != IntPtr.Zero)
-                UnhookWinEvent(hook);
+            if (fronts != null)
+                fronts.Dispose();
             if (options.Convert)
                 RegisterRawInputDevices(
                     new[]
@@ -170,8 +160,6 @@ namespace Winfy.Wheel.Infrastructure
             public IntPtr Window;
         }
 
-        delegate void WinEvent(IntPtr hook, uint kind, IntPtr window, int item, int child, uint thread, uint time);
-
         [DllImport("user32.dll", SetLastError = true)]
         static extern bool RegisterRawInputDevices(Device[] devices, int count, int size);
 
@@ -180,9 +168,6 @@ namespace Winfy.Wheel.Infrastructure
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         static extern short VkKeyScan(char c);
-
-        [DllImport("user32.dll")]
-        static extern short GetAsyncKeyState(int key);
 
         [DllImport("user32.dll")]
         static extern bool RegisterHotKey(IntPtr window, int id, int modifiers, int key);
@@ -195,11 +180,5 @@ namespace Winfy.Wheel.Infrastructure
 
         [DllImport("user32.dll")]
         static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
-
-        [DllImport("user32.dll")]
-        static extern IntPtr SetWinEventHook(uint from, uint to, IntPtr module, WinEvent call, uint process, uint thread, uint flags);
-
-        [DllImport("user32.dll")]
-        static extern bool UnhookWinEvent(IntPtr hook);
     }
 }

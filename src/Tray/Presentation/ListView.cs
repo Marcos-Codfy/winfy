@@ -11,7 +11,7 @@ namespace Winfy.Tray.Presentation
     /// </summary>
     abstract class ListView : ILiveView
     {
-        protected const float Wide = 21,
+        public const float Wide = 21,
             High = 20;
         readonly Dictionary<string, Widget> kept = new Dictionary<string, Widget>();
         readonly ScrollArea area = new ScrollArea();
@@ -38,7 +38,7 @@ namespace Winfy.Tray.Presentation
         }
 
         /// <summary>O mesmo item de antes, ou um novo se ainda não existia.</summary>
-        protected T Keep<T>(string key, Action<T> setup)
+        public T Keep<T>(string key, Action<T> setup)
             where T : Widget, new()
         {
             Widget w;
@@ -52,7 +52,7 @@ namespace Winfy.Tray.Presentation
             return (T)w;
         }
 
-        protected static Slot Row(Widget w, float high)
+        public static Slot Row(Widget w, float high)
         {
             return new Slot
             {

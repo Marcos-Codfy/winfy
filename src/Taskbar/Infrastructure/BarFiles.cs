@@ -28,8 +28,8 @@ namespace Winfy.Taskbar.Infrastructure
             Alpha = Path.Combine(dataDir, "barra.txt");
             Tray = TrayModule.File(dataDir);
             Apps = BarGlassHost.File(dataDir);
-            Notices = NoticeHost.File(dataDir);
-            Wheels = WheelHost.File(dataDir);
+            Notices = NoticeModule.File(dataDir);
+            Wheels = WheelModule.File(dataDir);
         }
 
         /// <summary>Alguma opção depende do processo da barra.</summary>

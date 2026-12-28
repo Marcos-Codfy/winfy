@@ -148,6 +148,11 @@ namespace Winfy.Tray.Tests
 
         void IHiddenIcons.Tidy() { }
 
+        bool IHiddenIcons.HasFocus
+        {
+            get { return false; }
+        }
+
         void IHiddenIcons.Mark()
         {
             Log.Add("anotou");
@@ -232,6 +237,11 @@ namespace Winfy.Tray.Tests
         public void Screen(Action a)
         {
             a();
+        }
+
+        public int Waiting
+        {
+            get { return work.Count; }
         }
 
         public void Drain()

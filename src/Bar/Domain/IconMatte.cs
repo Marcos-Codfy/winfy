@@ -13,18 +13,19 @@ namespace Winfy.Bar.Domain
         const double Film = .14,
             Solid = .4; // até Film é película (botão em destaque); a partir de Solid, é ícone
 
-        /// <summary>Cor mais comum em cada canal: a do fundo, que ocupa a maior parte da barra.</summary>
-        public static int Ground(int[] shot, int stride, Rectangle area)
+        /// <summary>Cor mais comum em cada canal: a do fundo, que ocupa a maior parte de cada ilha. O vão entre elas vem preto e não conta.</summary>
+        public static int Ground(int[] shot, int stride, Rectangle[] areas)
         {
             var bins = new[] { new int[256], new int[256], new int[256] };
-            for (int y = area.Top; y < area.Bottom; y++)
-            for (int x = area.Left; x < area.Right; x++)
-            {
-                int c = shot[y * stride + x];
-                bins[0][c >> 16 & 255]++;
-                bins[1][c >> 8 & 255]++;
-                bins[2][c & 255]++;
-            }
+            foreach (var area in areas)
+                for (int y = area.Top; y < area.Bottom; y++)
+                for (int x = area.Left; x < area.Right; x++)
+                {
+                    int c = shot[y * stride + x];
+                    bins[0][c >> 16 & 255]++;
+                    bins[1][c >> 8 & 255]++;
+                    bins[2][c & 255]++;
+                }
             int color = 0;
             foreach (var b in bins)
             {
@@ -73,22 +74,37 @@ namespace Winfy.Bar.Domain
             return result;
         }
 
-        /// <summary>Recorta a área indicada; o resto fica transparente. Devolve falso se nada mudou.</summary>
-        public static bool Cut(int[] shot, int stride, Rectangle area, int[] into)
+        /// <summary>Recorta as áreas indicadas; o resto fica transparente. Devolve falso se nada mudou.</summary>
+        /// <param name="areas">Da esquerda para a direita, sem uma cobrir a outra.</param>
+        public static bool Cut(int[] shot, int stride, Rectangle[] areas, int[] into)
         {
-            int ground = Ground(shot, stride, area);
+            int ground = Ground(shot, stride, areas);
             bool changed = false;
-            for (int i = 0; i < into.Length; i++)
+            for (int row = 0; row < into.Length; row += stride)
             {
-                int x = i % stride,
-                    y = i / stride,
-                    p = area.Contains(x, y) ? Pixel(shot[i], ground) : 0;
-                if (p == into[i])
-                    continue;
-                into[i] = p;
-                changed = true;
+                int y = row / stride,
+                    x = 0;
+                foreach (var area in areas)
+                {
+                    if (y < area.Top || y >= area.Bottom)
+                        continue;
+                    for (; x < area.Left; x++)
+                        changed |= Put(into, row + x, 0);
+                    for (; x < area.Right; x++)
+                        changed |= Put(into, row + x, Pixel(shot[row + x], ground));
+                }
+                for (; x < stride; x++)
+                    changed |= Put(into, row + x, 0);
             }
             return changed;
+        }
+
+        static bool Put(int[] into, int at, int value)
+        {
+            if (into[at] == value)
+                return false;
+            into[at] = value;
+            return true;
         }
 
         /// <summary>Colunas do ícone mais próximo de um ponto, ou vazio se não há nenhum a menos de "reach".</summary>

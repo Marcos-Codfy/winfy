@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
+using Winfy.Desktop.Infrastructure;
 using Winfy.Notice.Application;
 
 namespace Winfy.Notice.Infrastructure
@@ -16,29 +17,34 @@ namespace Winfy.Notice.Infrastructure
         const string Class = "XamlExplorerHostIslandWindow";
         const int NoActivate = 0x8000000,
             ToolWindow = 0x80;
-        readonly WinEvent onEvent;
-        readonly IntPtr[] hooks;
-        IntPtr window;
+        WinEvents events;
+        IntPtr taskbar,
+            window;
         bool cover;
 
         public event Action Shown = delegate { };
 
         public WindowsNotice()
         {
-            onEvent = (hook, kind, w, item, child, thread, time) =>
-            {
-                if (item == 0 && (w == window || IsClass(w)))
-                    See(w, kind);
-            };
-            uint explorer;
-            GetWindowThreadProcessId(FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Shell_TrayWnd", null), out explorer);
-            hooks = new[] { SetWinEventHook(0x8002, 0x8002, IntPtr.Zero, onEvent, explorer, 0, 2) };
+            Follow();
             window = Search();
         }
 
-        void See(IntPtr w, uint kind)
+        // Os avisos valem para um Explorer só: se ele reiniciar, é preciso pedir ao novo.
+        void Follow()
         {
-            if (!IsNotice(w))
+            var now = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Shell_TrayWnd", null);
+            if (now == IntPtr.Zero || now == taskbar)
+                return;
+            taskbar = now;
+            if (events != null)
+                events.Dispose();
+            events = new WinEvents(See).WatchProcessOf(now, WinEvents.Shown);
+        }
+
+        void See(IntPtr w)
+        {
+            if (w != window && !IsClass(w) || !IsNotice(w))
                 return;
             window = w;
             if (cover)
@@ -67,6 +73,7 @@ namespace Winfy.Notice.Infrastructure
         public void Cover(bool on)
         {
             cover = on;
+            Follow();
             if (window == IntPtr.Zero || !IsWindow(window))
                 window = Search();
             if (window != IntPtr.Zero)
@@ -75,8 +82,8 @@ namespace Winfy.Notice.Infrastructure
 
         public void Dispose()
         {
-            foreach (var h in hooks)
-                UnhookWinEvent(h);
+            if (events != null)
+                events.Dispose();
             Release();
         }
 
@@ -154,27 +161,8 @@ namespace Winfy.Notice.Infrastructure
                 Bottom;
         }
 
-        delegate void WinEvent(IntPtr hook, uint kind, IntPtr window, int item, int child, uint thread, uint time);
-
-        [DllImport("user32.dll")]
-        static extern IntPtr SetWinEventHook(
-            uint first,
-            uint last,
-            IntPtr module,
-            WinEvent callback,
-            uint process,
-            uint thread,
-            uint flags
-        );
-
-        [DllImport("user32.dll")]
-        static extern bool UnhookWinEvent(IntPtr hook);
-
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string type, string title);
-
-        [DllImport("user32.dll")]
-        static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         static extern int GetClassName(IntPtr window, StringBuilder name, int size);

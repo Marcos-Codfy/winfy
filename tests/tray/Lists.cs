@@ -332,7 +332,7 @@ namespace Winfy.Tray.Tests
                     && WifiService.IsPassword(new string('a', 64)),
                 null
             );
-            string xml = WindowsWifi.Profile(FakeWifi.Net("A&B <1>", 3), "x\"<&>senha", false);
+            string xml = WifiProfile.Of(FakeWifi.Net("A&B <1>", 3), "x\"<&>senha", false);
             var doc = new System.Xml.XmlDocument();
             doc.LoadXml(xml);
             check(

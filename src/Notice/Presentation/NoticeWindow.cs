@@ -1,8 +1,8 @@
 using System;
 using System.Drawing;
+using Winfy.Desktop.Domain;
 using Winfy.Notice.Application;
 using Winfy.Tray.Domain;
-using Winfy.Tray.Infrastructure;
 using Winfy.Tray.Presentation;
 
 namespace Winfy.Notice.Presentation
@@ -13,6 +13,7 @@ namespace Winfy.Notice.Presentation
         const int GrowTime = 380,
             SinkTime = 220,
             Stay = 1700;
+        readonly GlassMaker glass;
         readonly SliderTile sound,
             light;
         int opened,
@@ -20,14 +21,11 @@ namespace Winfy.Notice.Presentation
             lastAt;
         bool over;
         Rectangle box;
-        public bool Busy
-        {
-            get { return Visible; }
-        }
 
-        public NoticeWindow(PaintKit kit, Func<int> now, Action wake, NoticeService pc)
+        public NoticeWindow(PaintKit kit, GlassMaker glass, Func<int> now, Action wake, NoticeService pc)
             : base("Winfy Aviso", false, kit, now, wake)
         {
+            this.glass = glass;
             sound = new SliderTile
             {
                 Icon = "sound",
@@ -48,16 +46,16 @@ namespace Winfy.Notice.Presentation
             };
         }
 
-        /// <param name="screen">Tela onde aparecer.</param>
-        /// <param name="bottom">Altura do topo da barra de tarefas.</param>
-        public void Tell(NoticeKind kind, bool limit, Rectangle screen, int bottom, float scale)
+        /// <param name="limit">O valor já estava no limite: o aviso balança.</param>
+        /// <param name="bar">Meio do topo da barra de tarefas: o aviso nasce ali.</param>
+        public void Tell(NoticeKind kind, bool limit, Spot bar)
         {
             int now = Clock();
             var tile = kind == NoticeKind.Volume ? sound : light;
             lastAt = now;
             bool fresh = !Visible || closing != -1;
             if (!Visible)
-                Open(screen, bottom, scale);
+                Open(bar);
             if (fresh)
             {
                 closing = -1;
@@ -79,28 +77,17 @@ namespace Winfy.Notice.Presentation
             }
         }
 
-        void Open(Rectangle screen, int bottom, float scale)
+        void Open(Spot bar)
         {
-            K = scale;
+            K = bar.Scale;
             Em = 15 * K;
             int m = (int)(18 * K),
                 w = (int)(17 * Em),
                 h = (int)(3.1 * Em);
-            var bounds = new Rectangle(screen.Left + (screen.Width - w) / 2 - m, bottom - (int)(12 * K) - h - m, w + 2 * m, h + 2 * m);
+            var bounds = new Rectangle(bar.At.X - w / 2 - m, bar.At.Y - (int)(12 * K) - h - m, w + 2 * m, h + 2 * m);
             box = new Rectangle(m, m, w, h);
             SetBounds(bounds);
-            var valid = Rectangle.Intersect(bounds, screen);
-            valid.Offset(-bounds.X, -bounds.Y);
-            Sheet = new GlassSheet(
-                ScreenSampler.Read(bounds, IntPtr.Zero) ?? new int[bounds.Width * bounds.Height],
-                bounds.Size,
-                valid,
-                new[] { box },
-                box.Height / 2.0,
-                Kit.Look,
-                K,
-                0
-            );
+            Sheet = glass.Make(glass.Read(bounds, IntPtr.Zero), bounds, bar.Screen, new[] { box }, box.Height / 2.0, K);
         }
 
         /// <summary>Some depois de um tempo sem novidade, a não ser com o ponteiro em cima.</summary>

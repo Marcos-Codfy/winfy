@@ -1,5 +1,4 @@
 using System;
-using System.Drawing;
 
 namespace Winfy.Wheel.Application
 {
@@ -21,6 +20,9 @@ namespace Winfy.Wheel.Application
             get { return false; }
         }
 
+        /// <summary>A roleta vai abrir com esta janela em uso.</summary>
+        public virtual void Opening(IntPtr front) { }
+
         /// <param name="front">Janela que estava em uso antes de a roleta abrir.</param>
         public abstract void Use(IntPtr front, ISay say);
 
@@ -28,23 +30,5 @@ namespace Winfy.Wheel.Application
         public virtual void Second(ISay say) { }
 
         public virtual void Dispose() { }
-    }
-
-    /// <summary>Aviso curto na tela.</summary>
-    interface ISay
-    {
-        void Say(string title, string detail);
-    }
-
-    /// <summary>A pessoa aponta algo na tela. Sem escolha (Esc), "done" não é chamado.</summary>
-    interface IPicker
-    {
-        void Area(Action<Bitmap> done);
-        void Color(Action<Color> done);
-    }
-
-    interface IClipboard
-    {
-        void Put(string text);
     }
 }

@@ -1,19 +1,18 @@
 using System;
 using System.Drawing;
 using System.Drawing.Imaging;
+using Winfy.Taskbar.Application;
 
 namespace Winfy.Taskbar.Infrastructure
 {
     /// <summary>Lê na tela a cor que a barra tem perto das pontas de cada ilha, para a borda combinar em qualquer modo e fundo.</summary>
-    static class BarTones
+    sealed class BarTones : IBarTones
     {
         const int Wide = 3,
             High = 9,
             Points = Wide * High;
 
-        /// <param name="tones">Cores anteriores, esquerda e direita de cada ilha. Voltam iguais quando não dá para ler.</param>
-        /// <param name="onTop">Diz se a ilha está à vista: sem isso, a cor lida seria a de outra janela.</param>
-        public static Color[] Read(Rectangle[] islands, Color[] tones, Point origin, float scale, Func<Rectangle, bool> onTop)
+        public Color[] Read(Rectangle[] islands, Color[] tones, Point origin, float scale, Func<Rectangle, bool> onTop)
         {
             if (islands.Length == 0)
                 return new Color[0];

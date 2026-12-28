@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using Winfy.Tray.Application;
 
 namespace Winfy.Tray.Infrastructure
 {
@@ -23,30 +24,44 @@ namespace Winfy.Tray.Infrastructure
         int OnPropertyValueChanged([MarshalAs(UnmanagedType.LPWStr)] string id, AudioDevices.Key key);
     }
 
-    /// <summary>Avisa quando a saída de som padrão troca, como ao ligar ou desligar um fone Bluetooth.</summary>
-    sealed class DefaultOutputWatch : IDeviceCallback, IDisposable
+    /// <summary>Saídas de som do Windows. Avisa quando a padrão troca ou muda de estado, como ao ligar um fone Bluetooth.</summary>
+    sealed class CoreAudioOutputs : ISoundOutputs, IDeviceCallback
     {
         const int Multimedia = 1;
-        readonly AudioDevices.IEnumerator devices;
-        readonly Action changed;
+        readonly AudioDevices.IEnumerator devices = (AudioDevices.IEnumerator)AudioDevices.Maker();
 
-        public DefaultOutputWatch(AudioDevices.IEnumerator devices, Action changed)
+        public event Action Changed = delegate { };
+
+        public CoreAudioOutputs()
         {
-            this.devices = devices;
-            this.changed = changed;
             devices.RegisterEndpointNotificationCallback(this);
+        }
+
+        public string Default
+        {
+            get
+            {
+                AudioDevices.IDevice device;
+                return devices.GetDefaultAudioEndpoint(AudioDevices.Playback, Multimedia, out device) == 0 ? AudioDevices.Id(device) : "";
+            }
+        }
+
+        public ISoundOutput Open(string id)
+        {
+            return CoreAudioOutput.Open(id);
         }
 
         // O Windows avisa uma vez por papel (sistema, multimídia e chamadas); o volume segue o de multimídia.
         int IDeviceCallback.OnDefaultDeviceChanged(int flow, int role, string id)
         {
             if (flow == AudioDevices.Playback && role == Multimedia)
-                changed();
+                Changed();
             return 0;
         }
 
         int IDeviceCallback.OnDeviceStateChanged(string id, int state)
         {
+            Changed();
             return 0;
         }
 

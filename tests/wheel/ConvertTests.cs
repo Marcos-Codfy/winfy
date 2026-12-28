@@ -89,7 +89,7 @@ namespace Winfy.Wheel.Tests
             var t = new System.Windows.Forms.Timer { Interval = 500 };
             t.Tick += delegate
             {
-                if (File.Exists(WheelHost.File(folder)))
+                if (File.Exists(WheelModule.File(folder)))
                     host.Refresh();
                 else
                 {
@@ -166,7 +166,7 @@ namespace Winfy.Wheel.Tests
                 SendMessage(picker(), m, (IntPtr)w, (IntPtr)((y - all.Y) << 16 | (x - all.X) & 0xFFFF));
                 Spin(60);
             };
-            using (var pick = new ScreenPicker())
+            using (var pick = new ScreenPicker(new Winfy.Desktop.Infrastructure.ScreenReader()))
             {
                 new TextTool(pick, notes, run).Use(IntPtr.Zero, notes);
                 Spin(300);
@@ -292,15 +292,10 @@ namespace Winfy.Wheel.Tests
                 bool inside = true;
                 string[] got = null;
                 int dropped = 0;
-                using (
-                    var d = new FileDrop(form.Handle)
-                    {
-                        Entered = f => got = f,
-                        Over = p => inside,
-                        Dropped = p => dropped++,
-                    }
-                )
+                using (var d = new FileDrop(form.Handle) { Over = p => inside })
                 {
+                    d.Entered += f => got = f;
+                    d.Dropped += p => dropped++;
                     var t = (IFileTarget)d;
                     var data = new System.Windows.Forms.DataObject();
                     var list = new System.Collections.Specialized.StringCollection();

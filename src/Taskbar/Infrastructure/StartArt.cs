@@ -2,7 +2,7 @@ using System;
 using System.Drawing;
 using System.IO;
 
-namespace Winfy.Taskbar.Presentation
+namespace Winfy.Taskbar.Infrastructure
 {
     /// <summary>Ícone do tema para o botão Iniciar, relido quando o arquivo muda.</summary>
     sealed class StartArt

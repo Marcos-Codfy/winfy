@@ -3,32 +3,9 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using Winfy.Tray.Domain;
-using Winfy.Tray.Infrastructure;
 
 namespace Winfy.Tray.Presentation
 {
-    /// <summary>Conteúdo de um painel. Para um painel novo, basta criar outra implementação.</summary>
-    interface IPopupView
-    {
-        string Name { get; }
-        SizeF Size { get; } // em "em"
-        Widget[] Build(float em, PointF corner);
-    }
-
-    /// <summary>Painel com mais de uma página: Esc volta uma antes de fechar.</summary>
-    interface IStepBack
-    {
-        bool StepBack();
-    }
-
-    /// <summary>Painel com dados que mudam enquanto ele está aberto, como a lista de redes.</summary>
-    interface ILiveView : IPopupView
-    {
-        void Start();
-        void Tick();
-        void Stop();
-    }
-
     /// <summary>Painel que nasce da ilha e volta para dentro dela. Fecha ao clicar fora. Esc volta uma tela ou, na primeira, fecha.</summary>
     sealed class PopupWindow : GlassWindow
     {
@@ -48,9 +25,12 @@ namespace Winfy.Tray.Presentation
         public IPopupView View { get; private set; }
         public Segment Source { get; private set; }
 
-        public PopupWindow(PaintKit kit, Func<int> now, Action wake, Action closed)
+        readonly GlassMaker glass;
+
+        public PopupWindow(PaintKit kit, GlassMaker glass, Func<int> now, Action wake, Action closed)
             : base("Winfy Painel", true, kit, now, wake)
         {
+            this.glass = glass;
             this.closed = closed;
         }
 
@@ -91,20 +71,9 @@ namespace Winfy.Tray.Presentation
             var bounds = new Rectangle(left - m, top - m, size.Width + 2 * m, size.Height + 2 * m);
             box = new Rectangle(m, m, size.Width, size.Height);
             origin = new PointF(source.X - bounds.X, source.Y - bounds.Y);
-            var behind = ScreenSampler.Read(bounds, own);
+            var behind = glass.Read(bounds, own);
             SetBounds(bounds);
-            var valid = Rectangle.Intersect(bounds, screen);
-            valid.Offset(-bounds.X, -bounds.Y);
-            Sheet = new GlassSheet(
-                behind ?? new int[bounds.Width * bounds.Height],
-                bounds.Size,
-                valid,
-                new[] { box },
-                2 * Em,
-                Kit.Look,
-                k,
-                Kit.Look.Lift
-            );
+            Sheet = glass.Make(behind, bounds, screen, new[] { box }, 2 * Em, k, Kit.Look.Lift);
         }
 
         /// <summary>Troca o conteúdo sem fechar, como ao mudar o mês.</summary>
@@ -232,16 +201,7 @@ namespace Winfy.Tray.Presentation
             }
             if (field != null && key != Keys.Tab && key != Keys.Up && key != Keys.Down)
                 return false; // o texto chega por OnChar
-            var able = Items
-                .Where(w =>
-                    w.Enabled
-                    && (
-                        w.Area != null
-                            ? w.Run != null || w is SliderTile
-                            : w.Contains(new PointF(w.Box.Left + w.Box.Width / 2, w.Box.Top + w.Box.Height / 2))
-                    )
-                )
-                .ToList();
+            var able = FocusOrder.Able(Items);
             if (able.Count == 0)
                 return false;
             int at = able.FindIndex(w => w.Focused);
@@ -264,10 +224,7 @@ namespace Winfy.Tray.Presentation
                 Wake();
                 return true;
             }
-            int to =
-                key == Keys.Tab ? (at + (shift ? -1 : 1) + able.Count + (at < 0 && shift ? 1 : 0)) % able.Count
-                : key == Keys.Left || key == Keys.Right || key == Keys.Up || key == Keys.Down ? Toward(able, at, key)
-                : -1;
+            int to = FocusOrder.Next(able, at, key, shift);
             if (to < 0)
                 return false;
             foreach (var w in able)
@@ -287,34 +244,6 @@ namespace Winfy.Tray.Presentation
                 f.Type(c);
                 Wake();
             }
-        }
-
-        // Setas: o item mais próximo naquela direção.
-        static int Toward(System.Collections.Generic.List<Widget> list, int at, Keys key)
-        {
-            if (at < 0)
-                return 0;
-            var a = list[at].Box;
-            double best = double.MaxValue;
-            int found = at;
-            for (int i = 0; i < list.Count; i++)
-            {
-                if (i == at)
-                    continue;
-                double dx = list[i].Box.Left + list[i].Box.Width / 2 - a.Left - a.Width / 2,
-                    dy = list[i].Box.Top + list[i].Box.Height / 2 - a.Top - a.Height / 2;
-                double ahead = key == Keys.Left ? -dx
-                    : key == Keys.Right ? dx
-                    : key == Keys.Up ? -dy
-                    : dy,
-                    side = Math.Abs(key == Keys.Left || key == Keys.Right ? dy : dx);
-                if (ahead > 4 && ahead + side * 2.5 < best)
-                {
-                    best = ahead + side * 2.5;
-                    found = i;
-                }
-            }
-            return found;
         }
 
         public override void Dispose()

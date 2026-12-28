@@ -1,8 +1,6 @@
 using System;
-using System.Runtime.InteropServices;
-using Winfy.Startup.Infrastructure;
 
-namespace Winfy.Taskbar.Presentation
+namespace Winfy.Taskbar.Application
 {
     /// <summary>
     /// Acompanha a montagem da barra ao ligar o computador: segura a barra original invisível até as ilhas ficarem prontas,
@@ -11,8 +9,9 @@ namespace Winfy.Taskbar.Presentation
     sealed class TaskbarOpening : IDisposable
     {
         const int Limit = 10000;
-        readonly Curtain curtain;
-        readonly StartClock clock;
+        readonly ITaskbars bars;
+        readonly ICurtain curtain;
+        readonly IStartClock clock;
         int seenAt;
 
         /// <summary>A barra ainda está sendo montada.</summary>
@@ -22,11 +21,12 @@ namespace Winfy.Taskbar.Presentation
             get { return curtain.Down; }
         }
 
-        public TaskbarOpening(string dataDir, Func<byte> normalAlpha)
+        public TaskbarOpening(ITaskbars bars, ICurtain curtain, IStartClock clock)
         {
+            this.bars = bars;
+            this.curtain = curtain;
+            this.clock = clock;
             Building = true;
-            clock = new StartClock(dataDir);
-            curtain = new Curtain(normalAlpha);
         }
 
         /// <summary>Falso enquanto o Windows ainda não abriu a barra: nada para montar.</summary>
@@ -34,12 +34,11 @@ namespace Winfy.Taskbar.Presentation
         {
             if (seenAt == 0)
             {
-                var bar = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Shell_TrayWnd", null);
-                if (bar == IntPtr.Zero || !IsWindowVisible(bar))
+                if (!bars.MainShown)
                     return false;
                 seenAt = now == 0 ? 1 : now;
                 clock.Mark("barra do Windows na tela");
-                if (Curtain.IsNew(bar))
+                if (bars.MainIsNew)
                 {
                     curtain.Hold();
                     clock.Mark("cortina fechada");
@@ -83,11 +82,5 @@ namespace Winfy.Taskbar.Presentation
         {
             curtain.Dispose();
         }
-
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-        static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
-
-        [DllImport("user32.dll")]
-        static extern bool IsWindowVisible(IntPtr window);
     }
 }

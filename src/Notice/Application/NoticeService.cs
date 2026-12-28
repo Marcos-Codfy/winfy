@@ -10,7 +10,9 @@ namespace Winfy.Notice.Application
     sealed class NoticeService
     {
         const int Near = 450,
-            Wait = 160;
+            Wait = 160,
+            Every = 1000,
+            Tries = 15;
         readonly IVolume volume;
         readonly IBrightness brightness;
         readonly INativeNotice native;
@@ -18,8 +20,12 @@ namespace Winfy.Notice.Application
         readonly IRunner run;
         int soundAt,
             lightAt,
-            shownAt;
-        bool pending;
+            shownAt,
+            retryAt,
+            retries;
+        bool pending,
+            silent; // a última leitura não achou saída de som
+        volatile bool keyed; // uma tecla de volume foi apertada e o valor dela ainda não chegou
 
         public double Volume { get; private set; }
         public double Brightness { get; private set; }
@@ -47,13 +53,9 @@ namespace Winfy.Notice.Application
             soundAt = lightAt = run.Now - 10000;
             volume.Changed += () =>
             {
-                bool key = keys.Pressed;
-                run.Work("aviso som", () =>
-                {
-                    double v = volume.Level;
-                    bool m = volume.Muted;
-                    run.Screen(() => TakeSound(v, m, key));
-                });
+                if (keys.Pressed)
+                    keyed = true; // guardado à parte: um segundo aviso toma o lugar do primeiro na fila
+                ReadSound();
             };
             lights.Changed += v =>
                 run.Screen(() =>
@@ -73,22 +75,55 @@ namespace Winfy.Notice.Application
                     Volume = v;
                     Muted = m;
                     Brightness = b;
+                    if (v < 0)
+                        Lost();
                 });
             });
         }
 
-        void TakeSound(double level, bool muted, bool key)
+        void ReadSound()
         {
+            run.Work("aviso som", () =>
+            {
+                double v = volume.Level;
+                bool m = volume.Muted;
+                run.Screen(() => TakeSound(v, m));
+            });
+        }
+
+        void TakeSound(double level, bool muted)
+        {
+            bool key = keyed;
+            keyed = false;
+            if (level < 0)
+            {
+                Lost();
+                return;
+            }
+            silent = false;
+            bool same = muted == Muted && Math.Abs(level - Volume) <= .001;
             Volume = level;
             Muted = muted;
-            soundAt = run.Now;
+            if (!same || key)
+                soundAt = run.Now;
             if (key)
             {
                 pending = false;
                 Show(NoticeKind.Volume, false);
             }
+            else if (same)
+                Changed();
             else
                 Arrive(NoticeKind.Volume);
+        }
+
+        // Um fone que acabou de conectar pode levar alguns segundos para responder.
+        void Lost()
+        {
+            if (!silent)
+                retries = Tries;
+            silent = true;
+            retryAt = run.Now + Every;
         }
 
         // O valor chegou: vale se o aviso do Windows está na tela ou acabou de ser pedido.
@@ -113,23 +148,10 @@ namespace Winfy.Notice.Application
             else
             {
                 pending = true;
-                Recheck();
+                if (keys.Pressed)
+                    keyed = true;
+                ReadSound(); // se o aviso da mudança se perdeu, o valor lido agora mostra que era o volume
             }
-        }
-
-        // Se o aviso da mudança se perdeu, por exemplo em uma troca de saída de som, o valor lido agora mostra que era o volume.
-        void Recheck()
-        {
-            run.Work("aviso conferir", () =>
-            {
-                double v = volume.Level;
-                bool m = volume.Muted;
-                run.Screen(() =>
-                {
-                    if (v >= 0 && (m != Muted || Math.Abs(v - Volume) > .001))
-                        TakeSound(v, m, false);
-                });
-            });
         }
 
         /// <summary>Há um aviso do Windows sem explicação ainda.</summary>
@@ -138,19 +160,33 @@ namespace Winfy.Notice.Application
             get { return pending; }
         }
 
-        /// <summary>Nada mudou: ou o valor está no limite, ou o aviso é de outro assunto e continua sendo o do Windows.</summary>
+        /// <summary>
+        /// Nada mudou até agora: o valor está no limite, ou o aparelho demora a responder. Se o aviso é de volume ou de
+        /// brilho, mostra o valor conhecido, e o novo entra quando chegar. Se é de outro assunto, continua sendo o do Windows.
+        /// </summary>
         public void Tick()
         {
             if (!pending || run.Now - shownAt < Wait)
                 return;
             pending = false;
             var kind = native.Kind;
-            if (kind == NoticeKind.Volume && (Volume <= 0 || Volume >= 1))
-                Show(kind, true);
-            else if (kind == NoticeKind.Brightness && (Brightness <= 0 || Brightness >= 1))
-                Show(kind, true);
+            double value =
+                kind == NoticeKind.Volume && !silent ? Volume
+                : kind == NoticeKind.Brightness ? Brightness
+                : -1;
+            if (value >= 0)
+                Show(kind, value <= 0 || value >= 1);
             else
                 native.Cover(false);
+        }
+
+        /// <summary>Uma vez por segundo: sem resposta da saída de som, tenta de novo por um tempo.</summary>
+        public void Second()
+        {
+            if (!silent || retries == 0 || run.Now - retryAt < 0)
+                return;
+            retries--;
+            ReadSound();
         }
 
         public void SetVolume(double v)

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Winfy.Desktop.Infrastructure;
 using Winfy.Tray.Application;
 using Winfy.Tray.Infrastructure;
 using Winfy.Tray.Presentation;
@@ -19,7 +20,7 @@ namespace Winfy.Tray
             var look = TrayLookFile.Read(System.IO.File.ReadAllText(File(dataDir)));
             var runner = new Runner(onError);
             var hidden = new WindowsHiddenIcons();
-            var sound = new CoreAudioVolume();
+            var sound = new DefaultVolume(new CoreAudioOutputs());
             var devices = new TrayDevices
             {
                 Volume = sound,
@@ -47,6 +48,12 @@ namespace Winfy.Tray
                 new TrayService(devices, runner),
                 new HiddenService(hidden, new HiddenIconFile(Path.Combine(dataDir, "ocultos.bin")), runner),
                 lists,
+                new TrayDesk
+                {
+                    Reader = new ScreenReader(),
+                    Motion = new WindowsMotion(),
+                    Front = new FrontWatch(),
+                },
                 runner,
                 onBroken,
                 runner,

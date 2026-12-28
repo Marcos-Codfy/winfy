@@ -1,73 +1,18 @@
 using System;
 using System.Drawing;
+using Winfy.Desktop.Domain;
 using Winfy.Tray.Domain;
-using Winfy.Tray.Infrastructure;
 using Winfy.Tray.Presentation;
 
 namespace Winfy.Wheel.Presentation
 {
-    /// <summary>Texto e andamento dentro da pílula.</summary>
-    sealed class StatusLine : Widget
-    {
-        public string Title = "",
-            Detail = "";
-        public double Ratio = -1;
-        Glide shown = new Glide(0);
-
-        public override bool Contains(PointF p)
-        {
-            return false;
-        }
-
-        public override bool Moving(int now)
-        {
-            return base.Moving(now) | shown.Moving(now);
-        }
-
-        public void Go(double ratio, int now)
-        {
-            if (ratio < Ratio || Ratio < 0)
-                shown = new Glide(Math.Max(0, ratio));
-            Ratio = ratio;
-            shown.Go(Math.Max(0, ratio), now, Motion(240), Ease.Out);
-        }
-
-        protected override void Draw(Painter p, int now)
-        {
-            float e = p.Em,
-                mid = Box.Top + Box.Height / 2;
-            bool bar = Ratio >= 0;
-            string side = bar ? (int)(shown.At(now) * 100) + "%" + (Detail == "" ? "" : ", " + Detail) : Detail;
-            bool two = side != "";
-            p.Text(
-                Title,
-                new RectangleF(Box.Left, two ? mid - (bar ? 1.65f : 1.3f) * e : mid - .7f * e, Box.Width, 1.4f * e),
-                1,
-                true,
-                Side.Left,
-                1
-            );
-            if (two)
-                p.Text(side, new RectangleF(Box.Left, mid - (bar ? .35f : -.05f) * e, Box.Width, 1.25f * e), .88f, false, Side.Left, 1);
-            if (!bar)
-                return;
-            var rail = new RectangleF(Box.Left, mid + 1.15f * e, Box.Width, .32f * e);
-            p.Fill(rail, .16f * e, 0xFFFFFF, .22);
-            p.Fill(
-                new RectangleF(rail.Left, rail.Top, Math.Max(rail.Height, rail.Width * (float)shown.At(now)), rail.Height),
-                .16f * e,
-                p.Look.On[0],
-                1
-            );
-        }
-    }
-
     /// <summary>Pílula acima da barra: andamento da conversão e avisos das ferramentas, com um botão quando há o que fazer.</summary>
     sealed class StatusWindow : GlassWindow
     {
         const int GrowTime = 360,
             SinkTime = 200,
             Again = 1500;
+        readonly GlassMaker glass;
         readonly StatusLine line = new StatusLine();
         readonly TextButton button = new TextButton();
         int opened,
@@ -79,28 +24,22 @@ namespace Winfy.Wheel.Presentation
         Rectangle box,
             screen;
 
-        public StatusWindow(PaintKit kit, Func<int> now, Action wake)
-            : base("Winfy Andamento", false, kit, now, wake) { }
+        public StatusWindow(PaintKit kit, GlassMaker glass, Func<int> now, Action wake)
+            : base("Winfy Andamento", false, kit, now, wake)
+        {
+            this.glass = glass;
+        }
 
         /// <param name="ratio">De 0 a 1 enquanto trabalha; negativo sem andamento.</param>
         /// <param name="stay">Tempo na tela; zero fica até a próxima mensagem.</param>
-        public void Tell(
-            string title,
-            string detail,
-            double ratio,
-            string action,
-            Action run,
-            int stay,
-            Rectangle screen,
-            int bottom,
-            float scale
-        )
+        /// <param name="bar">Meio do topo da barra de tarefas.</param>
+        public void Tell(string title, string detail, double ratio, string action, Action run, int stay, Spot bar)
         {
             int now = Clock();
             bool fresh = !Visible || closing != -1;
-            this.screen = screen;
+            screen = bar.Screen;
             if (!Visible)
-                Open(bottom, scale);
+                Open(bar);
             if (fresh)
             {
                 closing = -1;
@@ -128,36 +67,24 @@ namespace Winfy.Wheel.Presentation
             }
         }
 
-        void Open(int bottom, float scale)
+        void Open(Spot bar)
         {
-            K = scale;
+            K = bar.Scale;
             Em = 13 * K;
             int m = (int)(18 * K),
                 w = (int)(27 * Em),
                 h = (int)(4.4 * Em);
             box = new Rectangle(m, m, w, h);
-            SetBounds(new Rectangle(screen.Left + (screen.Width - w) / 2 - m, bottom - (int)(70 * K) - h - m, w + 2 * m, h + 2 * m)); // acima do aviso de volume
+            SetBounds(new Rectangle(bar.At.X - w / 2 - m, bar.At.Y - (int)(70 * K) - h - m, w + 2 * m, h + 2 * m)); // acima do aviso de volume
             Sample(IntPtr.Zero);
         }
 
         void Sample(IntPtr own)
         {
-            var pixels = ScreenSampler.Read(Bounds, own);
+            var pixels = glass.Read(Bounds, own);
             sampled = Clock();
-            if (pixels == null && own != IntPtr.Zero)
-                return;
-            var valid = Rectangle.Intersect(Bounds, screen);
-            valid.Offset(-Bounds.X, -Bounds.Y);
-            Sheet = new GlassSheet(
-                pixels ?? new int[Bounds.Width * Bounds.Height],
-                Bounds.Size,
-                valid,
-                new[] { box },
-                box.Height / 2.0,
-                Kit.Look,
-                K,
-                0
-            );
+            if (pixels != null || own == IntPtr.Zero)
+                Sheet = glass.Make(pixels, Bounds, screen, new[] { box }, box.Height / 2.0, K);
         }
 
         public void Tick()
@@ -174,15 +101,6 @@ namespace Winfy.Wheel.Presentation
                 Sample(Handle);
                 Wake();
             } // conversão longa: o fundo pode ter mudado
-        }
-
-        public void Dismiss()
-        {
-            if (Visible && closing == -1)
-            {
-                closing = Clock();
-                Wake();
-            }
         }
 
         protected override void OnMove(Point at)

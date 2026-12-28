@@ -1,12 +1,5 @@
 using System;
-using System.IO;
-using Winfy.Common;
 using Winfy.Startup.Domain;
-using Winfy.Tray.Infrastructure;
-using Winfy.Tray.Presentation;
-using Winfy.Wheel.Application;
-using Winfy.Wheel.Domain;
-using Winfy.Wheel.Infrastructure;
 using Winfy.Wheel.Presentation;
 
 namespace Winfy.Wheel
@@ -14,7 +7,8 @@ namespace Winfy.Wheel
     /// <summary>Liga e desliga as roletas conforme o arquivo gravado pelo Winfy. Se falharem, saem de cena sem afetar a barra.</summary>
     sealed class WheelHost : IDisposable
     {
-        readonly string file;
+        readonly string dataDir,
+            file;
         readonly Action<Exception> log;
         DateTime loaded;
         WheelPresenter shown;
@@ -22,13 +16,9 @@ namespace Winfy.Wheel
 
         public WheelHost(string dataDir, Action<Exception> log)
         {
-            file = File(dataDir);
+            this.dataDir = dataDir;
+            file = WheelModule.File(dataDir);
             this.log = log;
-        }
-
-        public static string File(string dataDir)
-        {
-            return Path.Combine(dataDir, "roletas.txt");
         }
 
         /// <summary>Uma vez por segundo.</summary>
@@ -47,48 +37,12 @@ namespace Winfy.Wheel
                 return;
             try
             {
-                shown = Create(System.IO.File.ReadAllText(file));
+                shown = WheelModule.Create(dataDir, log, Fail);
             }
             catch (Exception ex)
             {
                 Fail(ex);
             }
-        }
-
-        WheelPresenter Create(string text)
-        {
-            var options = WheelOptions.Read(text);
-            var run = new Runner(log);
-            var clipboard = new WindowsClipboard();
-            var picker = new ScreenPicker();
-            var ffmpeg = new FfmpegConverter(() => FfmpegFinder.Find(Path.Combine(AppPaths.Folder, "ffmpeg")));
-            var converts = new ConvertService(
-                new IConverter[] { new ImagePdfConverter(ffmpeg), new PdfConverter(), new WordConverter(), ffmpeg },
-                new RecycleBin(),
-                run
-            );
-            var tools = new Tool[]
-            {
-                new TextTool(picker, clipboard, run),
-                new ColorTool(picker, clipboard),
-                new LinkTool("camera", "Capturar", "Foto de uma área", "ms-screenclip:"),
-                new LinkTool("record", "Gravar tela", "Marque a área e grave", "ms-screenclip:?type=recording"),
-                new HistoryTool(),
-                new PinTool(),
-                new AwakeTool(),
-                new FocusTool(),
-            };
-            return new WheelPresenter(
-                options,
-                new PaintKit(TrayLookFile.Read(text)),
-                run,
-                converts,
-                tools,
-                new Shortcuts(options),
-                Fail,
-                picker,
-                run
-            );
         }
 
         void Fail(Exception ex)

@@ -90,6 +90,12 @@ namespace Winfy.Tray.Application
             device.Mark();
         }
 
+        /// <summary>A lista do Windows ainda está com o foco que pegou emprestado para ser lida.</summary>
+        public bool HasFocus
+        {
+            get { return device.HasFocus; }
+        }
+
         public void Press(HiddenIcon icon, bool menu)
         {
             run.Work("acionar oculto", () => device.Press(icon, menu));

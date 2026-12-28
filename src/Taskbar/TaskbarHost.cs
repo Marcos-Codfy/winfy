@@ -2,18 +2,20 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Windows.Forms;
-using Microsoft.Win32;
 using Winfy.Bar;
+using Winfy.Desktop.Infrastructure;
 using Winfy.Notice;
+using Winfy.Startup.Infrastructure;
+using Winfy.Taskbar.Application;
 using Winfy.Taskbar.Domain;
 using Winfy.Taskbar.Infrastructure;
+using Winfy.Taskbar.Presentation;
 using Winfy.Tray;
 using Winfy.Tray.Presentation;
 using Winfy.Wheel;
 
-namespace Winfy.Taskbar.Presentation
+namespace Winfy.Taskbar
 {
     /// <summary>
     /// Processo que fica aberto cuidando da barra: ícone do tema no botão Iniciar, ilhas, bandeja, avisos e roletas.
@@ -23,7 +25,6 @@ namespace Winfy.Taskbar.Presentation
     {
         const int Quick = 25,
             Calm = 80; // intervalo do relógio enquanto a barra é montada e depois
-        const string Explorer = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\";
 
         readonly BarFiles files;
         readonly TrayHost tray;
@@ -34,12 +35,12 @@ namespace Winfy.Taskbar.Presentation
         readonly TaskbarOpening opening;
         readonly StartArt art;
         readonly Dictionary<IntPtr, BarLayer> layers = new Dictionary<IntPtr, BarLayer>();
-        readonly Dictionary<IntPtr, IntPtr> hooks = new Dictionary<IntPtr, IntPtr>();
+        readonly Dictionary<IntPtr, WinEvents> moves = new Dictionary<IntPtr, WinEvents>(); // o Windows avisa quando um botão muda de lugar
+        readonly WindowsTaskbars bars = new WindowsTaskbars();
+        readonly BarTones tones = new BarTones();
+        readonly FrontWatch front = new FrontWatch();
         readonly Timer timer = new Timer { Interval = Quick };
         readonly FramePacer pacer;
-        readonly WinEvent onWindows,
-            onMove; // guardados para o coletor de lixo não apagar enquanto o Windows usa
-        readonly IntPtr[] windowHooks;
         bool light,
             centered = true,
             inside;
@@ -54,21 +55,8 @@ namespace Winfy.Taskbar.Presentation
             notices = new NoticeHost(dataDir, log);
             wheels = new WheelHost(dataDir, log);
             art = new StartArt(files.StartIcon);
-            opening = new TaskbarOpening(dataDir, () => TaskbarGlass.AlphaIn(files.Alpha));
-            onWindows = delegate
-            {
-                glass.BackgroundChanged();
-            }; // janela trocou ou parou de ser arrastada: o fundo pode ter mudado
-            windowHooks = new[]
-            {
-                SetWinEventHook(3, 3, IntPtr.Zero, onWindows, 0, 0, 2),
-                SetWinEventHook(0xB, 0xB, IntPtr.Zero, onWindows, 0, 0, 2),
-            };
-            onMove = (hook, kind, window, item, child, thread, time) =>
-            {
-                if (item == 0 && layers.Values.Any(l => l.Owns(window)))
-                    Update();
-            };
+            opening = new TaskbarOpening(bars, new Curtain(() => TaskbarGlass.AlphaIn(files.Alpha)), new StartClock(dataDir));
+            front.Changed += glass.BackgroundChanged;
             pacer = new FramePacer(Update);
             timer.Tick += delegate
             {
@@ -80,9 +68,10 @@ namespace Winfy.Taskbar.Presentation
         /// <summary>Devolve a barra inteira, até em caso de erro.</summary>
         public void Clear()
         {
-            foreach (var h in hooks.Values.Concat(windowHooks))
-                UnhookWinEvent(h);
-            hooks.Clear();
+            front.Dispose();
+            foreach (var m in moves.Values)
+                m.Dispose();
+            moves.Clear();
             opening.Dispose();
             pacer.Dispose();
             glass.Dispose();
@@ -144,14 +133,13 @@ namespace Winfy.Taskbar.Presentation
                 measureAt = now + IslandPlan.Settled;
             if (layer.Apps != null)
                 glass.Try(layer.Dress);
-            if (layer.Main)
-                tray.Place(layer.TrayArea, layer.Visible, now);
+            tray.Place(bar, layer.Bar.Main, layer.TrayArea, layer.Bar.Monitor, layer.Visible, now);
             return layer.Moving || layer.Apps != null && layer.Apps.Lively;
         }
 
         void CheckOpening(int now)
         {
-            var main = layers.Values.FirstOrDefault(l => l.Main);
+            var main = layers.Values.FirstOrDefault(l => l.Bar.Main);
             bool islands = !parts.On || main != null && main.Divided;
             bool apps = main != null && (!glass.On || main.Apps != null && main.Apps.Visible);
             opening.Check(islands, apps, !tray.On || tray.Ready, now);
@@ -168,14 +156,14 @@ namespace Winfy.Taskbar.Presentation
             if (!opening.Building)
                 wheels.Refresh();
             art.Refresh();
-            centered = Option(@"Explorer\Advanced", "TaskbarAl", 1);
-            light = Option(@"Themes\Personalize", "SystemUsesLightTheme", 0);
+            centered = TaskbarSettings.Centered;
+            light = TaskbarSettings.Light;
             FindBars();
             tray.Refresh(parts.On);
             foreach (var l in layers.Values)
             {
                 l.Check();
-                l.WithoutTray = l.Main && tray.On;
+                l.WithoutTray = tray.On;
             }
             if (opening.Hidden)
                 return;
@@ -183,50 +171,28 @@ namespace Winfy.Taskbar.Presentation
             opening.Second();
         }
 
-        static bool Option(string key, string name, int normal)
-        {
-            return Convert.ToInt32(Registry.GetValue(Explorer + key, name, normal) ?? normal) == 1;
-        }
-
         void FindBars()
         {
-            foreach (var bar in TaskbarGlass.Bars().Where(b => !layers.ContainsKey(b)))
+            foreach (var bar in bars.All.Where(b => !layers.ContainsKey(b)))
             {
-                layers[bar] = new BarLayer(bar);
-                uint process,
-                    thread = GetWindowThreadProcessId(bar, out process);
-                hooks[bar] = SetWinEventHook(0x800B, 0x800B, IntPtr.Zero, onMove, process, thread, 0); // o Windows avisa quando um botão muda de lugar
+                layers[bar] = new BarLayer(new WindowsTaskbar(bar), new BarCut(bar), tones);
+                moves[bar] = new WinEvents(OnMove).WatchThreadOf(bar, WinEvents.Moved);
             }
-            foreach (var bar in layers.Keys.Where(b => !IsWindow(b)).ToArray())
+            foreach (var bar in layers.Keys.Where(b => !layers[b].Bar.Alive).ToArray())
             {
-                UnhookWinEvent(hooks[bar]);
-                hooks.Remove(bar);
+                moves[bar].Dispose();
+                moves.Remove(bar);
                 glass.Drop(bar);
+                tray.Drop(bar);
                 layers[bar].Dispose();
                 layers.Remove(bar);
             }
         }
 
-        delegate void WinEvent(IntPtr hook, uint kind, IntPtr window, int item, int child, uint thread, uint time);
-
-        [DllImport("user32.dll")]
-        static extern IntPtr SetWinEventHook(
-            uint first,
-            uint last,
-            IntPtr module,
-            WinEvent callback,
-            uint process,
-            uint thread,
-            uint flags
-        );
-
-        [DllImport("user32.dll")]
-        static extern bool UnhookWinEvent(IntPtr hook);
-
-        [DllImport("user32.dll")]
-        static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
-
-        [DllImport("user32.dll")]
-        static extern bool IsWindow(IntPtr window);
+        void OnMove(IntPtr window)
+        {
+            if (layers.Values.Any(l => l.Bar.Owns(window)))
+                Update();
+        }
     }
 }

@@ -9,6 +9,7 @@ namespace Winfy.Wheel.Infrastructure
     /// <summary>Mantém a janela em uso na frente das outras. Ao desligar as roletas, todas são soltas.</summary>
     sealed class PinTool : Tool
     {
+        IntPtr front;
         readonly System.Collections.Generic.List<IntPtr> pinned = new System.Collections.Generic.List<IntPtr>();
 
         public PinTool()
@@ -23,31 +24,36 @@ namespace Winfy.Wheel.Infrastructure
             get
             {
                 pinned.RemoveAll(w => !IsWindow(w));
-                return pinned.Contains(GetForegroundWindow()) || pinned.Contains(Front);
+                return pinned.Contains(GetForegroundWindow()) || pinned.Contains(front);
             }
         }
 
-        /// <summary>Janela que estava em uso quando a roleta abriu.</summary>
-        public IntPtr Front;
+        public override void Opening(IntPtr window)
+        {
+            front = window;
+        }
 
-        public override void Use(IntPtr front, ISay say)
+        public override void Use(IntPtr window, ISay say)
         {
             var type = new StringBuilder(64);
-            GetClassName(front, type, 64);
-            string name = Title(front);
-            if (front == IntPtr.Zero || new[] { "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd" }.Contains(type.ToString()))
+            GetClassName(window, type, 64);
+            string name = Title(window);
+            if (
+                window == IntPtr.Zero
+                || new[] { "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd" }.Contains(type.ToString())
+            )
             {
                 say.Say("Nenhuma janela em uso", "Clique na janela e tente de novo");
                 return;
             }
-            bool off = pinned.Remove(front);
-            if (!SetWindowPos(front, new IntPtr(off ? -2 : -1), 0, 0, 0, 0, 0x13))
+            bool off = pinned.Remove(window);
+            if (!SetWindowPos(window, new IntPtr(off ? -2 : -1), 0, 0, 0, 0, 0x13))
             {
                 say.Say("Esta janela não pode ser fixada", "Ela roda como administrador");
                 return;
             }
             if (!off)
-                pinned.Add(front);
+                pinned.Add(window);
             say.Say(off ? "Janela solta" : "Janela fixada na frente", name);
         }
 

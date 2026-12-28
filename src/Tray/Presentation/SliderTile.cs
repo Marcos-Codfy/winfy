@@ -21,6 +21,7 @@ namespace Winfy.Tray.Presentation
             dragged,
             atEnd;
         float em = 12;
+        readonly Beat tune = new Beat();
 
         RectangleF Rail(float e)
         {
@@ -41,24 +42,6 @@ namespace Winfy.Tray.Presentation
                 More();
             }
         }
-
-        sealed class Beat
-        {
-            int began = -1;
-
-            public void Start(int now)
-            {
-                began = now;
-            }
-
-            public void Read(int now, out int since, out bool on)
-            {
-                since = began == -1 || now - began >= IconMotion.Length("tune") ? -1 : now - began;
-                on = true;
-            }
-        }
-
-        readonly Beat tune = new Beat();
 
         bool OnMore(PointF at)
         {
@@ -151,7 +134,7 @@ namespace Winfy.Tray.Presentation
             if (!Slim)
                 p.Text(
                     known ? (int)Math.Round((dragging ? value : v) * 100) + "%" : "—",
-                    new RectangleF(Box.Right - 5 * e, Box.Top + .45f * e, 4 * e, 1.4f * e),
+                    new RectangleF(r.Right - 4 * e, Box.Top + .45f * e, 4 * e, 1.4f * e), // no fim do trilho, fora da coluna do botão
                     .9f + .12f * held,
                     held > .5f,
                     Side.Right,
@@ -175,14 +158,14 @@ namespace Winfy.Tray.Presentation
                 DrawIcon(p, Icon == "sound" ? "loud" : Icon, tip, now, 0, false);
             else
             {
-                float d = 2.1f * e;
+                float d = 1.8f * e;
                 int since;
                 bool isOn;
                 tune.Read(now, out since, out isOn);
                 p.Fill(new RectangleF(Box.Right - 1.6f * e - d / 2, cy - d / 2, d, d), d / 2, 0xFFFFFF, .12 + .1 * hover.At(now));
                 p.Icon(
                     "tune",
-                    new RectangleF(Box.Right - 1.6f * e - .65f * e, cy - .65f * e, 1.3f * e, 1.3f * e),
+                    new RectangleF(Box.Right - 1.6f * e - .58f * e, cy - .58f * e, 1.16f * e, 1.16f * e),
                     p.Look.Tones[p.Tone("tune")],
                     p.Look.OnInk,
                     null,
@@ -202,6 +185,23 @@ namespace Winfy.Tray.Presentation
             var knob = new RectangleF(Math.Max(r.Left - .45f * e, Math.Min(x - kw / 2, r.Right + .45f * e - kw)), cy - kh / 2, kw, kh);
             p.Fill(new RectangleF(knob.X, knob.Y + .1f * e, knob.Width, knob.Height), kh, 0, .28);
             p.Fill(knob, kh, 0xFFFFFF, 1);
+        }
+    }
+
+    /// <summary>Quando a animação do botão no fim do trilho começou.</summary>
+    sealed class Beat
+    {
+        int began = -1;
+
+        public void Start(int now)
+        {
+            began = now;
+        }
+
+        public void Read(int now, out int since, out bool on)
+        {
+            since = began == -1 || now - began >= IconMotion.Length("tune") ? -1 : now - began;
+            on = true;
         }
     }
 }

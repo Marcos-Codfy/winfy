@@ -20,8 +20,7 @@ namespace Winfy.Tray.Presentation
         Widget over,
             held;
         Point pointer;
-        Glide glow = new Glide(0),
-            turn = new Glide(-.125);
+        readonly Shine shine = new Shine();
         bool dirty = true,
             inside;
 
@@ -108,15 +107,7 @@ namespace Winfy.Tray.Presentation
             int now = Clock();
             pointer = at;
             inside = true;
-            glow.Go(1, now, Widget.Still ? 0 : 220, Ease.Out);
-            if (Sheet != null && !Widget.Still)
-            {
-                // O filete gira para o lado do ponteiro, pelo caminho mais curto.
-                double want = Math.Atan2(at.Y - Bounds.Height / 2.0, at.X - Bounds.Width / 2.0) / (2 * Math.PI) + .25,
-                    from = turn.Target;
-                want += Math.Round(from - want);
-                turn.Go(want, now, 260, Ease.Out);
-            }
+            shine.Follow(at, Bounds.Size, Sheet != null, now);
             if (held != null)
                 held.Drag(at, now);
             else
@@ -129,7 +120,7 @@ namespace Winfy.Tray.Presentation
             inside = false;
             if (held == null)
                 Point(null);
-            glow.Go(0, Clock(), Widget.Still ? 0 : 300, Ease.Out);
+            shine.Fade(Clock());
             Wake();
         }
 
@@ -208,7 +199,7 @@ namespace Winfy.Tray.Presentation
             if (!Visible)
                 return false;
             int now = Clock();
-            bool moving = glow.Moving(now) | turn.Moving(now) | Entering(now);
+            bool moving = shine.Moving(now) | Entering(now);
             foreach (var w in Items)
                 moving |= w.Moving(now);
             if (!moving && !dirty)
@@ -249,7 +240,7 @@ namespace Winfy.Tray.Presentation
                 to = new int[size];
             }
             DrawAll(Bits, Surface, now);
-            GdiFlush();
+            Flush();
             Marshal.Copy(Bits, from, 0, size);
             Stretch.Into(from, to, Bounds.Width, Bounds.Height, origin.X * (1 - sx), origin.Y * (1 - sy), sx, sy);
             Marshal.Copy(to, 0, Bits, size);
@@ -259,12 +250,9 @@ namespace Winfy.Tray.Presentation
         int[] from,
             to;
 
-        [DllImport("gdi32.dll")]
-        static extern bool GdiFlush();
-
         protected void DrawAll(IntPtr bits, Bitmap surface, int now)
         {
-            Sheet.Compose(bits, pointer, glow.At(now), turn.At(now));
+            shine.Compose(Sheet, bits, now);
             using (var p = new Painter(Graphics.FromImage(surface), Kit, Em))
                 for (int i = 0; i < Items.Count; i++)
                     Items[i].Paint(p, now, EnterOf(i, now));

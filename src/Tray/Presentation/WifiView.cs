@@ -13,11 +13,9 @@ namespace Winfy.Tray.Presentation
         readonly TrayService pc;
         readonly Action refill,
             close;
-        string chosen = "",
-            typed = "";
-        bool automatic = true,
-            shown,
-            all;
+        readonly WifiActions actions;
+        string chosen = "";
+        bool all;
 
         public WifiView(WifiService wifi, TrayService pc, Func<int> clock, Action back, Action refill, Action close)
             : base("Wi-Fi", back, clock)
@@ -26,6 +24,11 @@ namespace Winfy.Tray.Presentation
             this.pc = pc;
             this.refill = refill;
             this.close = close;
+            actions = new WifiActions(this, wifi, refill, Settings, () =>
+            {
+                chosen = "";
+                refill();
+            });
         }
 
         public override string Name
@@ -48,7 +51,7 @@ namespace Winfy.Tray.Presentation
 
         public override void Stop()
         {
-            typed = "";
+            actions.Reset();
             wifi.Stop();
         }
 
@@ -72,12 +75,14 @@ namespace Winfy.Tray.Presentation
             {
                 b.Name = "Mais ajustes de Wi-Fi";
                 b.Icon = "cog";
-                b.Run = () =>
-                {
-                    close();
-                    pc.Open(ShellTarget.Wifi);
-                };
+                b.Run = Settings;
             });
+        }
+
+        void Settings()
+        {
+            close();
+            pc.Open(ShellTarget.Wifi);
         }
 
         protected override IEnumerable<Slot> Rows()
@@ -152,15 +157,14 @@ namespace Winfy.Tray.Presentation
                         r.Run = () =>
                         {
                             chosen = open ? "" : n.Name;
-                            typed = "";
-                            shown = false;
+                            actions.Reset();
                             r.Tell("wifi", true, Clock());
                             refill();
                         };
                     }), 3.2f);
                 if (!open)
                     continue;
-                foreach (var s in Actions(n, k, busy, failed))
+                foreach (var s in actions.For(n, k, busy, failed))
                     yield return s;
             }
             int weak = wifi.List.Count(n => n.Weak);
@@ -194,125 +198,6 @@ namespace Winfy.Tray.Presentation
         Note Say(string text)
         {
             return Keep<Note>("aviso", l => l.Text = text);
-        }
-
-        IEnumerable<Slot> Actions(WifiNetwork n, string k, bool busy, bool failed)
-        {
-            const float half = (Wide - .7f) / 2;
-            if (n.Connected || n.Known)
-            {
-                yield return new Slot
-                {
-                    Wide = half,
-                    High = 2.7f,
-                    Item = Keep<TextButton>(k + " ir", b =>
-                    {
-                        b.Name =
-                            n.Connected ? "Desconectar"
-                            : busy ? "Conectando…"
-                            : "Conectar";
-                        b.Main = true;
-                        b.Enabled = wifi.Busy == "";
-                        b.Run = () =>
-                        {
-                            if (n.Connected)
-                                wifi.Disconnect();
-                            else
-                                wifi.Connect(n, null, true);
-                        };
-                    }),
-                };
-                yield return new Slot
-                {
-                    Left = half + .7f,
-                    Wide = half,
-                    High = 2.7f,
-                    Beside = true,
-                    Item = Keep<TextButton>(k + " esquecer", b =>
-                    {
-                        b.Name = "Esquecer rede";
-                        b.Enabled = !busy;
-                        b.Run = () =>
-                        {
-                            chosen = "";
-                            wifi.Forget(n.Name);
-                            refill();
-                        };
-                    }),
-                };
-                yield break;
-            }
-            if (n.Safety == WifiSafety.Company)
-            {
-                yield return Row(
-                    Keep<Note>(k + " nota", l => l.Text = "Esta rede pede usuário e senha. A conexão é feita pelas Configurações."),
-                    3
-                );
-                yield return Row(Keep<TextButton>(k + " ir", b =>
-                    {
-                        b.Name = "Abrir as Configurações";
-                        b.Main = true;
-                        b.Run = () =>
-                        {
-                            close();
-                            pc.Open(ShellTarget.Wifi);
-                        };
-                    }), 2.7f);
-                yield break;
-            }
-            bool secret = n.Safety == WifiSafety.Password;
-            Action go = () => wifi.Connect(n, secret ? typed : null, automatic);
-            if (secret)
-                yield return Row(Keep<TextField>(k + " senha", f =>
-                    {
-                        if (f.Born == 0 || !shown)
-                        {
-                            f.Focused = true;
-                            shown = true;
-                            f.Text = "";
-                        }
-                        f.Placeholder = "Senha da rede (mínimo de 8 caracteres)";
-                        f.Name = "Senha";
-                        f.Run = () => { };
-                        f.Enabled = !busy;
-                        f.Edited = () =>
-                        {
-                            typed = f.Text;
-                            refill();
-                        };
-                        f.Enter = go;
-                    }), 2.8f);
-            else
-                yield return Row(Keep<Note>(k + " nota", l => l.Text = "Rede sem senha: outras pessoas podem ver o que você envia."), 2.8f);
-            yield return new Slot
-            {
-                Left = .4f,
-                Wide = half,
-                High = 2.7f,
-                Item = Keep<Toggle>(k + " auto", t =>
-                {
-                    t.Name = "Automático";
-                    t.IsOn = () => automatic;
-                    t.Run = () =>
-                    {
-                        automatic = !automatic;
-                    };
-                }),
-            };
-            yield return new Slot
-            {
-                Left = half + .7f,
-                Wide = half,
-                High = 2.7f,
-                Beside = true,
-                Item = Keep<TextButton>(k + " ir", b =>
-                {
-                    b.Name = busy ? "Conectando…" : "Conectar";
-                    b.Main = true;
-                    b.Enabled = wifi.Busy == "" && (!secret || WifiService.IsPassword(typed));
-                    b.Run = go;
-                }),
-            };
         }
     }
 }

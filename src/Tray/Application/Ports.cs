@@ -67,6 +67,9 @@ namespace Winfy.Tray.Application
         void Press(HiddenIcon icon, bool menu);
         void Tidy();
         void Mark();
+
+        /// <summary>O foco está com a lista do Windows, ou com a barra logo depois que a lista fecha.</summary>
+        bool HasFocus { get; }
     }
 
     /// <summary>Última lista conhecida, guardada entre uma sessão e outra.</summary>

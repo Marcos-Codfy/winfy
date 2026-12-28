@@ -1,8 +1,8 @@
 using System;
 using System.Drawing;
-using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using Winfy.Common;
 
 namespace Winfy.Tray.Presentation
 {
@@ -10,13 +10,17 @@ namespace Winfy.Tray.Presentation
     abstract class LayeredWindow : NativeWindow, IDisposable
     {
         readonly bool takesFocus;
-        IntPtr memory,
-            bitmap,
-            before;
+        PixelSurface surface;
         bool tracking;
         int wheel;
-        protected IntPtr Bits { get; private set; }
-        protected Bitmap Surface { get; private set; }
+        protected IntPtr Bits
+        {
+            get { return surface.Bits; }
+        }
+        protected Bitmap Surface
+        {
+            get { return surface.Image; }
+        }
         public Rectangle Bounds { get; private set; }
         public bool Visible { get; private set; }
 
@@ -64,40 +68,24 @@ namespace Winfy.Tray.Presentation
 
         protected void SetBounds(Rectangle bounds)
         {
-            if (bounds.Size != Bounds.Size || Surface == null)
+            if (surface == null || bounds.Size != surface.Size)
             {
                 Release();
-                var info = new BitmapInfo
-                {
-                    Size = 40,
-                    Width = bounds.Width,
-                    Height = -bounds.Height,
-                    Planes = 1,
-                    Bits = 32,
-                };
-                IntPtr screen = GetDC(IntPtr.Zero),
-                    bits;
-                memory = CreateCompatibleDC(screen);
-                bitmap = CreateDIBSection(screen, ref info, 0, out bits, IntPtr.Zero, 0);
-                ReleaseDC(IntPtr.Zero, screen);
-                if (bitmap == IntPtr.Zero)
-                    throw new OutOfMemoryException("Sem memória para a imagem da bandeja.");
-                before = SelectObject(memory, bitmap);
-                Bits = bits;
-                Surface = new Bitmap(bounds.Width, bounds.Height, bounds.Width * 4, PixelFormat.Format32bppPArgb, bits);
+                surface = new PixelSurface(bounds.Size);
             }
             Bounds = bounds;
+        }
+
+        /// <summary>Espera o desenho terminar, para poder ler os pontos.</summary>
+        protected void Flush()
+        {
+            surface.Flush();
         }
 
         /// <summary>Mostra na tela o que foi desenhado.</summary>
         protected void Push(byte alpha)
         {
-            GdiFlush();
-            Point at = Bounds.Location,
-                from = Point.Empty;
-            Size size = Bounds.Size;
-            var blend = new Blend { Alpha = alpha, Format = 1 };
-            UpdateLayeredWindow(Handle, IntPtr.Zero, ref at, ref size, memory, ref from, 0, ref blend, 2);
+            surface.Show(Handle, Bounds.Location, alpha);
         }
 
         public void Show()
@@ -210,47 +198,15 @@ namespace Winfy.Tray.Presentation
 
         void Release()
         {
-            if (Surface != null)
-                Surface.Dispose();
-            Surface = null;
-            if (memory == IntPtr.Zero)
-                return;
-            SelectObject(memory, before);
-            DeleteObject(bitmap);
-            DeleteDC(memory);
-            memory = IntPtr.Zero;
+            if (surface != null)
+                surface.Dispose();
+            surface = null;
         }
 
         public virtual void Dispose()
         {
             Release();
             DestroyHandle();
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        struct BitmapInfo
-        {
-            public int Size,
-                Width,
-                Height;
-            public short Planes,
-                Bits;
-            public int Compression,
-                ImageSize,
-                X,
-                Y,
-                Used,
-                Important,
-                Color;
-        }
-
-        [StructLayout(LayoutKind.Sequential, Pack = 1)]
-        struct Blend
-        {
-            public byte Op,
-                Flags,
-                Alpha,
-                Format;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -288,42 +244,5 @@ namespace Winfy.Tray.Presentation
 
         [DllImport("user32.dll")]
         static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int w, int h, uint flags);
-
-        [DllImport("user32.dll")]
-        static extern bool UpdateLayeredWindow(
-            IntPtr window,
-            IntPtr screen,
-            ref Point at,
-            ref Size size,
-            IntPtr source,
-            ref Point from,
-            uint key,
-            ref Blend blend,
-            uint flags
-        );
-
-        [DllImport("user32.dll")]
-        static extern IntPtr GetDC(IntPtr window);
-
-        [DllImport("user32.dll")]
-        static extern int ReleaseDC(IntPtr window, IntPtr dc);
-
-        [DllImport("gdi32.dll")]
-        static extern IntPtr CreateCompatibleDC(IntPtr dc);
-
-        [DllImport("gdi32.dll")]
-        static extern IntPtr CreateDIBSection(IntPtr dc, ref BitmapInfo info, uint usage, out IntPtr bits, IntPtr section, uint offset);
-
-        [DllImport("gdi32.dll")]
-        static extern IntPtr SelectObject(IntPtr dc, IntPtr item);
-
-        [DllImport("gdi32.dll")]
-        static extern bool DeleteObject(IntPtr item);
-
-        [DllImport("gdi32.dll")]
-        static extern bool DeleteDC(IntPtr dc);
-
-        [DllImport("gdi32.dll")]
-        static extern bool GdiFlush();
     }
 }

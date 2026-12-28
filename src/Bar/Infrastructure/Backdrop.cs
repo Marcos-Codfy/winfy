@@ -3,18 +3,19 @@ using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using Winfy.Bar.Application;
 
 namespace Winfy.Bar.Infrastructure
 {
-    /// <summary>Resume o que está atrás da barra: papel de parede e janelas que passam por ali. Se o resumo não mudou, o vidro também não muda.</summary>
-    static class Backdrop
+    /// <summary>Papel de parede e janelas que passam atrás da barra.</summary>
+    sealed class Backdrop : IBackdrop
     {
         static readonly string wallpaper = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             @"Microsoft\Windows\Themes\TranscodedWallpaper"
         );
 
-        public static string Of(Rectangle area, IntPtr bar)
+        public string Of(Rectangle area, IntPtr bar)
         {
             var text = new StringBuilder();
             uint me = GetCurrentProcessId();

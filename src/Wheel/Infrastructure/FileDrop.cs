@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using Winfy.Wheel.Application;
 
 namespace Winfy.Wheel.Infrastructure
 {
@@ -23,21 +24,19 @@ namespace Winfy.Wheel.Infrastructure
 
     /// <summary>Recebe arquivos arrastados sobre uma janela. Nunca aceita "mover": quem solta continua com o arquivo no lugar.
     /// A miniatura do Explorer some sobre a janela de propósito: ela cobriria o texto da roleta.</summary>
-    sealed class FileDrop : IFileTarget, IDisposable
+    sealed class FileDrop : IFileTarget, IFileDrop
     {
         readonly IntPtr window;
 
-        /// <summary>Arquivos que entraram na janela.</summary>
-        public Action<string[]> Entered = delegate { };
-
-        /// <summary>Ponteiro na tela. Verdadeiro se soltar ali faz algo.</summary>
-        public Func<Point, bool> Over = p => false;
-        public Action<Point> Dropped = delegate { };
-        public Action Left = delegate { };
+        public event Action<string[]> Entered = delegate { };
+        public event Action<Point> Dropped = delegate { };
+        public event Action Left = delegate { };
+        public Func<Point, bool> Over { get; set; }
 
         public FileDrop(IntPtr window)
         {
             this.window = window;
+            Over = p => false;
             System.Windows.Forms.Application.OleRequired();
             int code = RegisterDragDrop(window, this);
             if (code != 0)

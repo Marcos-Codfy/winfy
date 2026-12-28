@@ -20,6 +20,12 @@ namespace Winfy.Tray.Domain
         public double Volume = -1,
             Brightness = -1;
         public bool Muted;
+
+        /// <summary>Sem som: mudo ou com o volume no zero.</summary>
+        public bool Silent
+        {
+            get { return Muted || Volume <= 0; }
+        }
         public int Battery = -1;
         public bool Charging;
         public bool HasBluetooth,
@@ -64,13 +70,12 @@ namespace Winfy.Tray.Domain
             }
             if (icon != "sound")
                 return 1;
-            bool silent = Muted || Volume <= 0;
             if (role == "mute")
-                return silent ? 1 : 0;
+                return Silent ? 1 : 0;
             if (role == "w1")
-                return silent ? 0 : 1;
+                return Silent ? 0 : 1;
             if (role == "w2")
-                return silent || Volume < .45 ? 0 : 1;
+                return Silent || Volume < .45 ? 0 : 1;
             return 1;
         }
     }

@@ -1,9 +1,7 @@
 using System;
 using System.Drawing;
-using System.Linq;
 using System.Windows.Forms;
-using Winfy.Tray.Domain;
-using Winfy.Tray.Infrastructure;
+using Winfy.Desktop.Domain;
 using Winfy.Tray.Presentation;
 using Winfy.Wheel.Domain;
 
@@ -12,52 +10,43 @@ namespace Winfy.Wheel.Presentation
     /// <summary>Roleta em gotas de vidro. Serve à conversão, que não pode tirar o foco de quem arrasta, e às ferramentas.</summary>
     sealed class WheelWindow : GlassWindow
     {
-        const int OpenTime = 340,
-            CloseTime = 150,
-            ChooseTime = 240;
         readonly bool keyboard;
-        readonly Backdrop back = new Backdrop();
-        readonly Hub hub = new Hub();
-        WheelItem[] items = new WheelItem[0];
-        Bubble[] bubbles = new Bubble[0];
-        string title = "",
-            idle = "",
-            cancel = "";
-        int opened,
-            closing = -1;
-        bool chosen,
-            armed;
+        readonly GlassMaker glass;
+        readonly WheelMotion motion = new WheelMotion();
+        readonly WheelFace face = new WheelFace();
+        bool armed;
         Point center;
 
         /// <summary>Escolha por clique ou teclado; -1 é desistir.</summary>
         public event Action<int> Picked = delegate { };
-        public int Index { get; private set; }
-
-        /// <summary>Aberta e aceitando escolha.</summary>
-        public bool Open
+        public int Index
         {
-            get { return Visible && closing == -1 && items.Length > 0; }
+            get { return face.Index; }
         }
 
-        public WheelWindow(string name, bool keyboard, PaintKit kit, Func<int> now, Action wake)
+        /// <summary>Aberta e aceitando escolha.</summary>
+        public bool Ready
+        {
+            get { return Visible && !motion.Closing && face.Count > 0; }
+        }
+
+        public WheelWindow(string name, bool keyboard, PaintKit kit, GlassMaker glass, Func<int> now, Action wake)
             : base(name, keyboard, kit, now, wake)
         {
             this.keyboard = keyboard;
-            hub.Lines = Center;
-            Index = -1;
+            this.glass = glass;
         }
 
         /// <summary>Janela invisível sob o ponteiro, para o Windows dizer o que está sendo arrastado.</summary>
-        public void Probe(Point at, float scale)
+        public void Probe(Spot pointer)
         {
-            K = scale;
+            K = pointer.Scale;
             Em = 12 * K;
-            items = new WheelItem[0];
-            closing = -1;
+            face.Clear();
+            motion.Reset();
             Sheet = null;
             int r = (int)(24 * K);
-            SetBounds(new Rectangle(at.X - r, at.Y - r, 2 * r, 2 * r));
-            back.Box = new RectangleF(0, 0, 2 * r, 2 * r);
+            SetBounds(new Rectangle(pointer.At.X - r, pointer.At.Y - r, 2 * r, 2 * r));
             using (var g = Graphics.FromImage(Surface))
             {
                 g.Clear(Color.Transparent);
@@ -71,117 +60,61 @@ namespace Winfy.Wheel.Presentation
 
         public bool Probing
         {
-            get { return Visible && items.Length == 0; }
+            get { return Visible && face.Count == 0; }
         }
 
-        public void Open_(WheelItem[] list, string heading, string help, string giveUp, Point at, Rectangle screen, float scale)
+        /// <param name="words">O que o meio diz sem nada escolhido: título, ajuda e como desistir.</param>
+        public void Open(WheelItem[] list, string[] words, Spot pointer)
         {
-            K = scale;
+            K = pointer.Scale;
             Em = 12 * K;
-            items = list;
-            title = heading;
-            idle = help;
-            cancel = giveUp;
-            Index = -1;
-            closing = -1;
-            chosen = armed = false;
-            opened = Clock();
-            center = Bubbles.Fit(at, screen, K);
+            armed = false;
+            motion.Open(Clock());
+            center = Bubbles.Fit(pointer.At, pointer.Screen, K);
             int r = (int)Math.Ceiling(Bubbles.Reach * K);
             var bounds = new Rectangle(center.X - r, center.Y - r, 2 * r, 2 * r);
-            var pixels = ScreenSampler.Read(bounds, IntPtr.Zero) ?? new int[bounds.Width * bounds.Height];
+            var behind = glass.Read(bounds, IntPtr.Zero);
             SetBounds(bounds);
-            Func<PointF, double, Rectangle> disc = (c, size) =>
-            {
-                int d = (int)Math.Round(size * K);
-                return new Rectangle((int)Math.Round(r + c.X * K) - d, (int)Math.Round(r + c.Y * K) - d, 2 * d, 2 * d);
-            };
-            bubbles = list.Select(
-                    (it, i) =>
-                        new Bubble
-                        {
-                            Item = it,
-                            Icon = it.Icon,
-                            Box = disc(Bubbles.Center(i, list.Length), Bubbles.Radius),
-                            Radius = (float)(Bubbles.Radius * K),
-                            IsOn = () => Index == i,
-                        }
-                )
-                .ToArray();
-            hub.Box = disc(PointF.Empty, Bubbles.Hub);
-            hub.Radius = (float)(Bubbles.Hub * K);
-            back.Box = new RectangleF(0, 0, 2 * r, 2 * r);
-            var valid = Rectangle.Intersect(bounds, screen);
-            valid.Offset(-bounds.X, -bounds.Y);
-            Sheet = new GlassSheet(
-                pixels,
-                bounds.Size,
-                valid,
-                bubbles.Select(b => Rectangle.Round(b.Box)).Concat(new[] { Rectangle.Round(hub.Box) }).ToArray(),
-                1000,
-                Kit.Look,
-                K,
-                0
-            );
-            Replace(
-                new Widget[] { back }
-                    .Concat(bubbles)
-                    .Concat(new Widget[] { hub })
-            );
+            face.Lay(list, words, r, K);
+            Sheet = glass.Make(behind, bounds, pointer.Screen, face.Panes, 1000, K);
+            Replace(face.Widgets);
             Render(Clock());
             Show();
             Wake();
         }
 
-        string[] Center()
-        {
-            if (Index < 0 || Index >= items.Length)
-                return new[] { title, idle, cancel };
-            var it = items[Index];
-            return new[] { it.Name, it.Note(), it.Tag };
-        }
-
         /// <summary>Aponta para um lugar da tela. Verdadeiro se há uma gota nessa direção.</summary>
         public bool Aim(Point screen)
         {
-            if (!Open)
+            if (!Ready)
                 return false;
-            Select(Bubbles.At((screen.X - center.X) / (double)K, (screen.Y - center.Y) / (double)K, items.Length));
+            Select(Bubbles.At((screen.X - center.X) / (double)K, (screen.Y - center.Y) / (double)K, face.Count));
             return Index >= 0;
         }
 
         void Select(int i)
         {
-            if (i == Index)
-                return;
-            int now = Clock();
-            if (Index >= 0)
-                bubbles[Index].Hover(false, now);
-            Index = i;
-            if (i >= 0)
-                bubbles[i].Hover(true, now);
-            Wake();
+            if (face.Select(i, Clock()))
+                Wake();
         }
 
         public void Close(bool done)
         {
-            if (!Visible || closing != -1)
+            if (!Visible || motion.Closing)
                 return;
-            if (items.Length == 0)
+            if (face.Count == 0)
             {
                 Hide();
                 return;
             }
-            chosen = done;
-            closing = Clock();
+            motion.Close(done, Clock());
             Wake();
         }
 
         void Pick(int i)
         {
-            if (!Open)
-                return;
-            Picked(i);
+            if (Ready)
+                Picked(i);
         }
 
         protected override bool Hot
@@ -198,7 +131,7 @@ namespace Winfy.Wheel.Presentation
         protected override void OnLeave()
         {
             base.OnLeave();
-            if (Open)
+            if (Ready)
                 Select(-1);
         }
 
@@ -206,11 +139,8 @@ namespace Winfy.Wheel.Presentation
         {
             armed = true;
             OnMove(at);
-            if (Index >= 0)
-            {
-                bubbles[Index].Press(true, Clock());
-                Wake();
-            }
+            face.Press(true, Clock());
+            Wake();
         }
 
         protected override void OnUp(Point at)
@@ -218,8 +148,7 @@ namespace Winfy.Wheel.Presentation
             if (!armed)
                 return;
             armed = false;
-            if (Index >= 0)
-                bubbles[Index].Press(false, Clock());
+            face.Press(false, Clock());
             OnMove(at);
             Pick(Index);
         }
@@ -250,7 +179,7 @@ namespace Winfy.Wheel.Presentation
                 Step(1);
             else if (key == Keys.Left || key == Keys.Up || key == Keys.Tab)
                 Step(-1);
-            else if (key >= Keys.D1 && key < Keys.D1 + items.Length)
+            else if (key >= Keys.D1 && key < Keys.D1 + face.Count)
                 Pick(key - Keys.D1);
             else
                 return false;
@@ -259,21 +188,21 @@ namespace Winfy.Wheel.Presentation
 
         void Step(int by)
         {
-            if (Open)
-                Select(Index < 0 ? (by > 0 ? 0 : items.Length - 1) : ((Index + by) % items.Length + items.Length) % items.Length);
+            if (Ready)
+                Select(face.Next(by));
         }
 
         protected override bool Entering(int now)
         {
-            return closing != -1 || !Widget.Still && now - opened < OpenTime;
+            return motion.Moving(now);
         }
 
         public override bool Frame()
         {
-            if (closing != -1 && (Widget.Still || Clock() - closing >= (chosen ? ChooseTime : CloseTime)))
+            if (motion.Ended(Clock()))
             {
-                closing = -1;
-                items = new WheelItem[0];
+                motion.Reset();
+                face.Clear();
                 Hide();
                 Sheet = null;
                 Replace(new Widget[0]);
@@ -286,21 +215,9 @@ namespace Winfy.Wheel.Presentation
         {
             if (Sheet == null)
                 return;
-            double size = 1,
-                fade = 1;
-            if (closing != -1)
-            {
-                double t = (now - closing) / (double)(chosen ? ChooseTime : CloseTime),
-                    k = Ease.In.At(t);
-                size = chosen && t < .3 ? 1 + .12 * t : 1 - .35 * k;
-                fade = 1 - k;
-            }
-            else if (!Widget.Still && now - opened < OpenTime)
-            {
-                double t = (now - opened) / (double)OpenTime;
-                size = Math.Min(1.12, .35 + .65 * Ease.Grow.At(t));
-                fade = Math.Min(1, .1 + t * 2.6);
-            }
+            double size,
+                fade;
+            motion.At(now, out size, out fade);
             DrawStretched(now, new PointF(Bounds.Width / 2f, Bounds.Height / 2f), size, size, fade);
         }
     }

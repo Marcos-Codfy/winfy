@@ -1,13 +1,13 @@
 using System;
 using System.Drawing;
 using System.Runtime.InteropServices;
+using Winfy.Taskbar.Application;
 using Winfy.Taskbar.Domain;
 using Winfy.Tray.Domain;
 
 namespace Winfy.Taskbar.Infrastructure
 {
-    /// <summary>Recorte da barra do Windows em ilhas. Só aparece o que está dentro delas.</summary>
-    sealed class BarCut : IDisposable
+    sealed class BarCut : IBarCut
     {
         readonly IntPtr bar;
         string cut = "ainda não conferido";
@@ -23,7 +23,6 @@ namespace Winfy.Taskbar.Infrastructure
             get { return cut != ""; }
         }
 
-        /// <param name="pill">Pontas redondas, iguais às do vidro que fica por cima.</param>
         public void Apply(Rectangle[] islands, bool pill, IslandShape shape)
         {
             string want = islands.Length == 0 ? "" : string.Join(";", islands) + (pill ? " vidro" : "");
@@ -40,7 +39,6 @@ namespace Winfy.Taskbar.Infrastructure
             box = Box();
         }
 
-        /// <summary>O Explorer pode trocar o recorte, por exemplo ao mudar a resolução: nesse caso, refaz.</summary>
         public void Check()
         {
             if (cut != "" && (box.IsEmpty || Box() != box))

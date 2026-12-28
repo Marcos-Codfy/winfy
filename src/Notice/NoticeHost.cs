@@ -1,15 +1,14 @@
 using System;
-using System.IO;
 using Winfy.Notice.Presentation;
 using Winfy.Startup.Domain;
-using Winfy.Tray.Infrastructure;
 
 namespace Winfy.Notice
 {
     /// <summary>Liga e desliga o aviso de vidro conforme o arquivo de aparência. Se falhar, o aviso do Windows volta.</summary>
     sealed class NoticeHost : IDisposable
     {
-        readonly string file;
+        readonly string dataDir,
+            file;
         readonly Action<Exception> log;
         DateTime loaded;
         NoticePresenter shown;
@@ -17,13 +16,9 @@ namespace Winfy.Notice
 
         public NoticeHost(string dataDir, Action<Exception> log)
         {
-            file = File(dataDir);
+            this.dataDir = dataDir;
+            file = NoticeModule.File(dataDir);
             this.log = log;
-        }
-
-        public static string File(string dataDir)
-        {
-            return Path.Combine(dataDir, "avisos.txt");
         }
 
         /// <summary>Uma vez por segundo.</summary>
@@ -42,7 +37,7 @@ namespace Winfy.Notice
                 return;
             try
             {
-                shown = new NoticePresenter(TrayLookFile.Read(System.IO.File.ReadAllText(file)), log, Fail);
+                shown = NoticeModule.Create(dataDir, log, Fail);
             }
             catch (Exception ex)
             {

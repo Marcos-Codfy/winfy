@@ -36,7 +36,7 @@ namespace Winfy.Taskbar
                 var host = new TaskbarHost(dataDir, log.Write);
                 try
                 {
-                    Application.Run(host);
+                    System.Windows.Forms.Application.Run(host);
                 }
                 finally
                 {

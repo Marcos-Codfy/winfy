@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using Winfy.Taskbar.Application;
 
 namespace Winfy.Startup.Infrastructure
 {
     /// <summary>Anota em inicio.txt quando cada parte da barra ficou pronta na última abertura, para medir a demora de verdade.</summary>
-    sealed class StartClock
+    sealed class StartClock : IStartClock
     {
         readonly string file;
         readonly List<string> lines = new List<string>();

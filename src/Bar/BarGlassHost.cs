@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Winfy.Bar.Application;
+using Winfy.Bar.Infrastructure;
 using Winfy.Bar.Presentation;
+using Winfy.Desktop.Application;
+using Winfy.Desktop.Infrastructure;
 using Winfy.Tray.Domain;
 using Winfy.Tray.Infrastructure;
 using Winfy.Tray.Presentation;
@@ -16,6 +20,9 @@ namespace Winfy.Bar
     {
         readonly string file;
         readonly Action<Exception> log;
+        readonly IScreenReader reader = new ScreenReader();
+        readonly IBackdrop scenery = new Backdrop();
+        readonly IPointer mouse = new WindowsPointer();
         readonly Dictionary<IntPtr, AppsWindow> windows = new Dictionary<IntPtr, AppsWindow>();
         string mode = "";
         bool glass,
@@ -71,7 +78,7 @@ namespace Winfy.Bar
                 return w;
             try
             {
-                return windows[bar] = new AppsWindow(bar, kit, glass, log);
+                return windows[bar] = new AppsWindow(bar, kit, glass, scenery, mouse, ready => new BarCamera(bar, reader, ready, log));
             }
             catch (System.ComponentModel.Win32Exception)
             {

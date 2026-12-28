@@ -125,6 +125,11 @@ namespace Winfy.Tray.Infrastructure
             list.Mark();
         }
 
+        public bool HasFocus
+        {
+            get { return OverflowWindow.HasFocus(); }
+        }
+
         public void Dispose()
         {
             list.Uncover();

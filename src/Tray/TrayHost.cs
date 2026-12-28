@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using Winfy.Startup.Domain;
@@ -18,8 +19,7 @@ namespace Winfy.Tray
         readonly Action<Exception> log;
         TrayPresenter tray;
         DateTime loaded;
-        int clearAt;
-        bool cleared;
+        readonly Dictionary<IntPtr, int> clearAt = new Dictionary<IntPtr, int>(); // barras já sem a parte original, e desde quando vale ler o fundo
         int polled;
         readonly StartRetry retry = new StartRetry(Environment.TickCount);
 
@@ -64,19 +64,33 @@ namespace Winfy.Tray
             }
         }
 
-        /// <param name="area">Lugar da bandeja original na tela; vazio enquanto ele não é conhecido.</param>
-        public void Place(Rectangle area, bool visible, int now)
+        /// <param name="main">Na barra principal entra a bandeja inteira; nas outras, só o relógio.</param>
+        /// <param name="area">Lugar da parte original na tela; vazio enquanto ele não é conhecido.</param>
+        public void Place(IntPtr bar, bool main, Rectangle area, Rectangle monitor, bool visible, int now)
         {
             if (tray == null)
                 return;
             if (area.IsEmpty || !visible)
-                cleared = false;
-            else if (!cleared)
+                clearAt.Remove(bar);
+            else if (!clearAt.ContainsKey(bar))
+                clearAt[bar] = now + Wait;
+            int from;
+            bool ready = clearAt.TryGetValue(bar, out from) && now - from >= 0;
+            Try(() =>
             {
-                cleared = true;
-                clearAt = now + Wait;
-            }
-            Try(() => tray.Place(area, cleared && now - clearAt >= 0));
+                if (main)
+                    tray.Place(area, monitor, ready);
+                else
+                    tray.PlaceClock(bar, area, monitor, ready);
+            });
+        }
+
+        /// <summary>A barra deixou de existir.</summary>
+        public void Drop(IntPtr bar)
+        {
+            clearAt.Remove(bar);
+            if (tray != null)
+                Try(() => tray.DropClock(bar));
         }
 
         void Try(Action work)
@@ -102,7 +116,7 @@ namespace Winfy.Tray
         {
             var old = tray;
             tray = null;
-            cleared = false;
+            clearAt.Clear();
             polled = 0;
             if (old != null)
                 old.Dispose();

@@ -40,6 +40,7 @@ namespace Winfy.Tray.Tests
             check("mudo perdido também é descoberto", b.Seen == "Volume " && b.Service.Muted);
 
             b = new Bench();
+            b.Native.Kind = NoticeKind.Other;
             b.Native.Appear();
             b.Run.Drain();
             b.Run.Now += 400;
@@ -52,6 +53,67 @@ namespace Winfy.Tray.Tests
             b.Run.Now += 400;
             b.Service.Tick();
             check("sem saída de som não inventa um volume", b.Seen == "" && b.Service.Volume == .6);
+
+            // O fone Bluetooth demora mais que a espera: entra o nosso com o valor conhecido, e depois com o novo.
+            b = new Bench();
+            b.Native.Appear();
+            b.Run.Drain();
+            b.Run.Now += 400;
+            b.Service.Tick();
+            check("mudança atrasada não devolve o aviso do Windows", b.Seen == "Volume " && b.Native.Covered);
+            b.Run.Now += 300;
+            b.Pc.Turn(.7);
+            b.Run.Drain();
+            check("valor atrasado atualiza o aviso", b.Seen == "Volume Volume " && b.Service.Volume == .7);
+
+            // Volume e mudo chegam em dois avisos; o segundo toma o lugar do primeiro na fila, já sem a tecla apertada.
+            b = new Bench();
+            b.Keys.Pressed = true;
+            b.Pc.Turn(.5);
+            b.Keys.Pressed = false;
+            b.Pc.Turn(.5);
+            b.Run.Drain();
+            check("tecla solta antes da leitura ainda mostra o aviso", b.Seen == "Volume ");
+            b.Pc.Turn(.4);
+            b.Run.Drain();
+            check("a tecla vale para uma mudança só", b.Seen == "Volume " && b.Service.Volume == .4);
+
+            // Só o estado do aparelho mudou: não pode virar explicação para um aviso de outro assunto.
+            b = new Bench();
+            b.Native.Kind = NoticeKind.Other;
+            b.Pc.Turn(.6);
+            b.Run.Drain();
+            b.Native.Appear();
+            b.Run.Drain();
+            b.Run.Now += 400;
+            b.Service.Tick();
+            check("aviso sem mudança de valor não conta como volume", b.Seen == "" && !b.Native.Covered);
+
+            b = new Bench();
+            b.Keys.Pressed = true;
+            b.Pc.Turn(-1);
+            b.Run.Drain();
+            check("tecla sem saída de som não mostra aviso vazio", b.Seen == "" && b.Service.Volume == .6);
+            b.Keys.Pressed = false;
+            b.Pc.Sound = .8;
+            b.Service.Second();
+            b.Run.Drain();
+            check("espera um pouco antes de tentar de novo", b.Service.Volume == .6);
+            b.Run.Now += 1100;
+            b.Service.Second();
+            b.Run.Drain();
+            check("fone que demora a responder é lido depois, sem mostrar aviso", b.Service.Volume == .8 && b.Seen == "");
+            b.Pc.Turn(-1);
+            b.Run.Drain();
+            int reads = 0;
+            for (int i = 0; i < 60; i++)
+            {
+                b.Run.Now += 1100;
+                b.Service.Second();
+                reads += b.Run.Waiting;
+                b.Run.Drain();
+            }
+            check("sem saída de som, desiste depois de um tempo", reads > 5 && reads < 30);
 
             b = new Bench(1);
             b.Native.Appear();
@@ -106,10 +168,7 @@ namespace Winfy.Tray.Tests
             public bool Covered = true;
             public event Action Shown = delegate { };
             public bool Visible { get; private set; }
-            public NoticeKind Kind
-            {
-                get { return NoticeKind.Volume; }
-            }
+            public NoticeKind Kind { get; set; }
 
             public void Appear()
             {

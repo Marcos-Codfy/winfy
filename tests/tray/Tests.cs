@@ -36,7 +36,7 @@ namespace Winfy.Tray.Tests
                 Photo(a[0], a[1], a[2], a[3]);
                 return 0;
             }
-            var volume = new CoreAudioVolume(); // só leitura, no Windows de verdade: as duas partes de som no mesmo processo
+            var volume = new DefaultVolume(new CoreAudioOutputs()); // só leitura, no Windows de verdade: as duas partes de som no mesmo processo
             Check(
                 "volume e lista de saídas convivem",
                 volume.Level >= 0 && new WindowsOutputs().Read() != null && new WindowsGadgets().Read() != null
@@ -44,6 +44,7 @@ namespace Winfy.Tray.Tests
             Matte();
             Rules();
             NetTests.Run((n, p) => Check(n, p));
+            VolumeTests.Run((n, p) => Check(n, p));
             NoticeTests.Run((n, p) => Check(n, p));
             Service();
             Lists.Run(Check);
@@ -74,6 +75,24 @@ namespace Winfy.Tray.Tests
                     return;
                 }
             }
+            // Duas ilhas pequenas e um vão preto maior que elas, como na barra do segundo monitor.
+            var bar = new int[w * 10];
+            var left = new System.Drawing.Rectangle(0, 0, 30, 10);
+            var right = new System.Drawing.Rectangle(100, 0, 20, 10);
+            for (int i = 0; i < bar.Length; i++)
+                bar[i] = i % w < 30 || i % w >= 100 ? ground : 0;
+            bar[5 * w + 10] = bar[5 * w + 110] = 0xFF6B00;
+            bar[5 * w + 60] = 0xFFFFFF; // algo fora das ilhas
+            var both = new[] { left, right };
+            var clean = new int[w * 10];
+            Check("vão preto entre as ilhas não conta como fundo", IconMatte.Pixel(ground, IconMatte.Ground(bar, w, both)) == 0);
+            Check("primeiro recorte muda a imagem", IconMatte.Cut(bar, w, both, clean));
+            Check(
+                "nas duas ilhas só sobra o ícone",
+                clean.Count(c => c != 0) == 2 && clean[5 * w + 10] == clean[5 * w + 110] && clean[5 * w + 60] == 0
+            );
+            Check("recorte igual não conta como mudança", !IconMatte.Cut(bar, w, both, clean));
+            Check("ilha que saiu some do recorte", IconMatte.Cut(bar, w, new[] { left }, clean) && clean.Count(c => c != 0) == 1);
             var icons = new int[w * 10];
             Action<int, int> put = (from, to) =>
             {
