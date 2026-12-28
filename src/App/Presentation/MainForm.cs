@@ -1,23 +1,18 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
-using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
-using Winfy.App.Application;
-using Winfy.App.Infrastructure;
 using Winfy.Common;
-using Winfy.Theme.Domain;
 
 namespace Winfy.App.Presentation
 {
-    /// <summary>Janela única: mostra as páginas e entrega os pedidos delas aos serviços.</summary>
+    /// <summary>Janela única: mostra as páginas e leva os pedidos delas a quem atende.</summary>
     sealed class MainForm : Form
     {
         const string Host = "winfy.example";
@@ -29,9 +24,8 @@ namespace Winfy.App.Presentation
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
         readonly WindowOptions options;
         readonly WindowServices services;
+        readonly PageRequests requests;
         readonly string browserDir;
-        Catalog catalog;
-        bool busy; // aplicando ou restaurando: a janela não fecha no meio
         public int ExitCode { get; private set; }
 
         public MainForm(WindowOptions options, WindowServices services, string browserDir)
@@ -39,6 +33,7 @@ namespace Winfy.App.Presentation
             this.options = options;
             this.services = services;
             this.browserDir = browserDir;
+            requests = new PageRequests(services, Reply, SaveShot, options.Apply ? Close : (Action)null);
             Text = "Winfy";
             Icon = Icon.ExtractAssociatedIcon(AppPaths.Program);
             BackColor = Color.FromArgb(18, 9, 36);
@@ -53,7 +48,7 @@ namespace Winfy.App.Presentation
             Load += OnLoad;
             FormClosing += (s, e) =>
             {
-                if (busy)
+                if (requests.Busy)
                     e.Cancel = true;
             };
             Resize += (s, e) => SaveMemory(WindowState == FormWindowState.Minimized);
@@ -95,137 +90,13 @@ namespace Winfy.App.Presentation
         {
             try
             {
-                var msg = json.Deserialize<Dictionary<string, object>>(e.TryGetWebMessageAsString());
-                switch ((string)msg["type"])
-                {
-                    case "home":
-                        SendHome();
-                        break;
-                    case "catalog":
-                        await SendCatalog();
-                        break;
-                    case "save":
-                        services.Configs.Write(ConfigStore.Pointer, (string)msg["config"]);
-                        break;
-                    case "theme.save":
-                        services.Configs.Write(ConfigStore.Windows, (string)msg["config"]);
-                        break;
-                    case "restore":
-                        services.Cursors.Restore();
-                        Reply("restored", null);
-                        break;
-                    case "theme.restore":
-                        await Busy(services.Theme.Restore);
-                        Reply("restored", null);
-                        break;
-                    case "apply":
-                        ApplyCursors(msg);
-                        break;
-                    case "theme.apply":
-                        await ApplyTheme(msg);
-                        msg = null;
-                        FreeMemory();
-                        break;
-                    case "shot":
-                        await SaveShot();
-                        break;
-                    case "error":
-                        throw new InvalidOperationException((string)msg["text"]);
-                }
+                // Sem guardar a mensagem aqui: com imagens ela passa de 10 MB, e quem atende a solta assim que termina.
+                await requests.Answer(json.Deserialize<Dictionary<string, object>>(e.TryGetWebMessageAsString()));
             }
             catch (Exception ex)
             {
                 Fail(ex);
             }
-        }
-
-        void SendHome()
-        {
-            services.Steps.Mark("tela pronta");
-            Reply(
-                "state",
-                new
-                {
-                    cursor = services.Configs.Read(ConfigStore.Pointer),
-                    theme = services.Configs.Read(ConfigStore.Windows),
-                    applied = services.Theme.Applied,
-                    cursorApplied = services.Cursors.Applied,
-                    admin = services.Admin,
-                }
-            );
-        }
-
-        async Task SendCatalog()
-        {
-            await StaTask.Run(() => catalog = services.Computer.ReadCatalog());
-            services.Steps.Mark("programas lidos");
-            Reply(
-                "catalog",
-                new
-                {
-                    iconKeys = services.Theme.StoredIcons.Keys,
-                    catalog.logos,
-                    desktop = services.Computer.ReadDesktop(catalog),
-                    apps = catalog.apps.Select(a => new
-                    {
-                        a.id,
-                        a.name,
-                        a.icon,
-                    }),
-                    types = catalog.types,
-                }
-            );
-            foreach (var a in catalog.apps)
-                a.icon = null; // a página já recebeu as imagens
-            catalog.logos.Clear();
-            FreeMemory();
-        }
-
-        void ApplyCursors(Dictionary<string, object> msg)
-        {
-            services.Steps.Mark("ponteiro desenhado");
-            services.Cursors.Apply(CursorReader.Read((IEnumerable)msg["cursors"]), Convert.ToInt32(msg["size"]));
-            services.Steps.Mark("ponteiro aplicado");
-            services.Steps.Save();
-            Done(0);
-        }
-
-        async Task ApplyTheme(Dictionary<string, object> msg)
-        {
-            services.Steps.Mark("desenhos prontos");
-            var request = ThemeRequestReader.Read(msg, catalog, services.Theme.StoredIcons);
-            await Busy(() => services.Theme.Apply(request));
-            services.Steps.Mark("fim");
-            services.Steps.Save();
-            Done(services.Theme.Failed.Count);
-        }
-
-        // As mensagens com imagens passam de 10 MB cada, e o .NET demora a devolver blocos desse tamanho.
-        static void FreeMemory()
-        {
-            System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
-            GC.Collect();
-        }
-
-        async Task Busy(Action work)
-        {
-            busy = true;
-            try
-            {
-                await StaTask.Run(work);
-            }
-            finally
-            {
-                busy = false;
-            }
-        }
-
-        void Done(int failed)
-        {
-            if (options.Apply)
-                Close();
-            else
-                Reply("applied", new { failed = failed, iconKeys = services.Theme.StoredIcons.Keys });
         }
 
         async Task SaveShot()

@@ -8,8 +8,9 @@ namespace Winfy.Tests
         static int ok,
             bad;
 
-        static int Main()
+        static int Main(string[] args)
         {
+            LayerTests.Run(Check, args[0]);
             ConsoleTests.Run(Check);
             ThemeTests.Run(Check);
             RequestTests.Run(Check);

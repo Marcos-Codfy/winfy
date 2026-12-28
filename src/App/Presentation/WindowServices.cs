@@ -1,5 +1,5 @@
 using System;
-using Winfy.App.Infrastructure;
+using Winfy.App.Application;
 using Winfy.Pointer.Application;
 using Winfy.Theme.Application;
 
@@ -11,7 +11,7 @@ namespace Winfy.App.Presentation
         public ICursors Cursors;
         public ThemeService Theme;
         public IComputer Computer;
-        public ConfigStore Configs;
+        public IConfigStore Configs;
         public IStepLog Steps;
         public Action<Exception> Log;
         public bool Admin;

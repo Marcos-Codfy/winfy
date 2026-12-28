@@ -5,6 +5,7 @@ using System.Runtime;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
+using Winfy.App.Application;
 using Winfy.App.Infrastructure;
 using Winfy.App.Presentation;
 using Winfy.Common;
@@ -95,7 +96,7 @@ namespace Winfy
             try
             {
                 var services = Compose();
-                if (part == ConfigStore.Windows)
+                if (part == ConfigName.Windows)
                     services.Theme.Restore();
                 else
                     services.Cursors.Restore();

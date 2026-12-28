@@ -1,12 +1,11 @@
 using System.IO;
+using Winfy.App.Application;
 
 namespace Winfy.App.Infrastructure
 {
-    /// <summary>Combinação escolhida em cada parte do Winfy, no formato da própria página.</summary>
-    sealed class ConfigStore
+    /// <summary>Um arquivo para cada parte, na pasta de dados.</summary>
+    sealed class ConfigStore : IConfigStore
     {
-        public const string Pointer = "ponteiro",
-            Windows = "windows";
         readonly string dataDir;
 
         public ConfigStore(string dataDir)
@@ -19,7 +18,6 @@ namespace Winfy.App.Infrastructure
             return Path.Combine(dataDir, name + ".json");
         }
 
-        /// <returns>Nulo se nada foi salvo ainda.</returns>
         public string Read(string name)
         {
             return File.Exists(PathOf(name)) ? File.ReadAllText(PathOf(name)) : null;
