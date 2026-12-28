@@ -1,0 +1,77 @@
+namespace Winfy.Tray.Domain
+{
+    enum ProjectMode
+    {
+        Unknown,
+        Internal,
+        Clone,
+        Extend,
+        External,
+    }
+
+    /// <summary>O que o computador informa para a bandeja. Valores negativos: não disponível.</summary>
+    sealed class TrayState
+    {
+        public bool WifiOn,
+            Connected;
+        public NetLink Link;
+        public int Bars;
+        public string Network = "";
+        public double Volume = -1,
+            Brightness = -1;
+        public bool Muted;
+        public int Battery = -1;
+        public bool Charging;
+        public bool HasBluetooth,
+            BluetoothOn,
+            Airplane;
+        public string Language = "",
+            Layout = "";
+        public bool HasMedia,
+            Playing;
+        public string Title = "",
+            Artist = "";
+        public byte[] Cover;
+        public ProjectMode Project;
+
+        /// <summary>Brilho, tela e chaves já foram lidos ao menos uma vez.</summary>
+        public bool PanelKnown;
+        public bool? EnergySaver,
+            NightLight; // nulo: este computador não oferece
+
+        public TrayState Copy()
+        {
+            return (TrayState)MemberwiseClone();
+        }
+
+        /// <summary>Quanto cada parte do ícone aparece no estado atual.</summary>
+        public double Shown(string icon, string role)
+        {
+            if (icon == "wifi")
+            {
+                if (Link == NetLink.Other)
+                    return 1;
+                if (!WifiOn)
+                    return role == "dot" ? .6 : .28;
+                int need =
+                    role == "w1" ? 2
+                    : role == "w2" ? 3
+                    : role == "w3" ? 4
+                    : 0;
+                return !Connected ? (role == "dot" ? 1 : .28)
+                    : Bars >= need ? 1
+                    : .28;
+            }
+            if (icon != "sound")
+                return 1;
+            bool silent = Muted || Volume <= 0;
+            if (role == "mute")
+                return silent ? 1 : 0;
+            if (role == "w1")
+                return silent ? 0 : 1;
+            if (role == "w2")
+                return silent || Volume < .45 ? 0 : 1;
+            return 1;
+        }
+    }
+}

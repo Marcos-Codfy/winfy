@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.ps1 text eol=crlf
+ui/app.js -diff linguist-generated
+prototipos/*/index.html -diff linguist-generated

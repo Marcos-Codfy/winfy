@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Roletas do Winfy</title>
+    <style>
+      /*CSS*/
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Roletas do Winfy</h1>
+      <p>Protótipo: nada aqui muda o seu Windows, e as conversões são simuladas.</p>
+      <ol class="how">
+        <li><b>Converter:</b> segure um arquivo com o mouse, aperte <kbd>'</kbd> e solte no formato.</li>
+        <li><b>Ferramentas:</b> aperte <kbd>Ctrl</kbd> + <kbd>Espaço</kbd> e clique em uma.</li>
+      </ol>
+      <div id="stage">
+        <section id="folder" aria-label="Pasta Downloads">
+          <header>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.500h6l2 2.500h10v10H3z" /></svg><b>Downloads</b>
+          </header>
+          <div id="files"></div>
+        </section>
+        <div id="layer"></div>
+        <div id="ghost" hidden></div>
+        <div id="hint" hidden></div>
+        <div id="toast" role="status"><span></span><button type="button" hidden>Desfazer</button></div>
+      </div>
+      <div class="tries">
+        <button type="button" class="act" id="try-convert">Abrir a roleta de conversão</button
+        ><button type="button" class="act" id="try-tools">Abrir o deck de ferramentas</button>
+      </div>
+      <h2>Formato</h2>
+      <div id="shapes"></div>
+      <h2>Aparência</h2>
+      <div class="options">
+        <div>
+          <span class="t">Vidro</span>
+          <div class="seg" id="looks"></div>
+        </div>
+        <div>
+          <span class="t">Cor do destaque</span>
+          <div class="seg" id="colors"></div>
+        </div>
+        <div>
+          <span class="t">Fundo para testar</span>
+          <div class="seg" id="backs"></div>
+        </div>
+      </div>
+      <div class="end-row">
+        <button type="button" class="act main" id="copy">Copiar minha escolha</button>
+        <p id="copied" role="status"></p>
+      </div>
+    </main>
+    <script>
+      /*JS*/
+    </script>
+  </body>
+</html>

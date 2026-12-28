@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Bandeja em vidro líquido</title>
+    <style>
+      /*CSS*/
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Bandeja em vidro líquido</h1>
+      <p>Clique na ilha: a seta, o idioma, os ícones e a data respondem. Nada aqui muda o seu Windows.</p>
+      <div id="stage"><div class="tray" id="tray"></div></div>
+      <h2>Vidro</h2>
+      <div id="looks"></div>
+      <h2>Ajustes</h2>
+      <div class="options">
+        <div>
+          <span class="t">Formato</span>
+          <div class="seg" id="layouts"></div>
+        </div>
+        <div>
+          <span class="t">Ícones</span>
+          <div class="seg" id="icons"></div>
+        </div>
+        <div>
+          <span class="t">Cor dos ícones</span>
+          <div class="seg" id="colors"></div>
+        </div>
+        <div>
+          <span class="t">Fundo para testar</span>
+          <div class="seg" id="backs"></div>
+        </div>
+        <div>
+          <span class="t">O que fica atrás</span>
+          <div class="seg" id="places"></div>
+        </div>
+        <div>
+          <span class="t">Tamanho da prévia</span>
+          <div class="seg" id="sizes"></div>
+        </div>
+        <div>
+          <label class="t" for="alpha"
+            ><span class="t">Película do vidro: <span id="alpha-text"></span></span></label
+          ><input id="alpha" type="range" min="10" max="94" />
+        </div>
+        <div>
+          <label class="check"><input type="checkbox" id="protect" />Proteger a leitura</label>
+          <p id="reading" role="status"></p>
+        </div>
+      </div>
+      <div class="end-row">
+        <button type="button" id="copy">Copiar minha escolha</button>
+        <p id="copied" role="status"></p>
+      </div>
+    </main>
+    <script>
+      /*JS*/
+    </script>
+  </body>
+</html>

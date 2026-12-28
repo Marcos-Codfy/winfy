@@ -1,0 +1,18 @@
+﻿WINFY
+
+1. Deixe esta pasta em um lugar fixo, como Documentos\Winfy.
+2. Abra o Winfy.exe. Se aparecer "O Windows protegeu o computador", clique em
+   Mais informações e em Executar assim mesmo. O programa não tem assinatura paga.
+3. Escolha as opções, veja a prévia e clique em Aplicar no Windows.
+
+Para desfazer: na tela Início, clique em Voltar ao original no cartão do Windows
+e no do ponteiro. Só depois apague esta pasta e a pasta .winfy, que fica na sua
+pasta de usuário.
+
+Para converter vídeo, áudio e imagem pela roleta, instale o FFmpeg.
+Abra o Terminal do Windows e rode:
+
+    winget install Gyan.FFmpeg.Essentials
+
+Guia de uso: docs\USO.md
+Código e problemas conhecidos: https://github.com/Marcos-Codfy/winfy
