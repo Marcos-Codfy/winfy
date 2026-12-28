@@ -390,9 +390,10 @@ try {
     await js(`return q('.pending').innerText.includes('1 alteração')&&q('main').innerText.includes('Meu <tema>')`),
   );
   await js(`q('[data-remove="theme:0"]').click()`);
-  await wait(600);
+  await until(`document.querySelectorAll('[data-combo^=theme]').length===2&&q('#toast-undo')`, 'remover');
   check('remover', await js(`return document.querySelectorAll('[data-combo^=theme]').length===2`));
   await js(`q('#toast-undo').click()`);
+  await until(`document.querySelectorAll('[data-combo^=theme]').length===3`, 'desfazer a remoção');
   check(
     'desfazer a remoção devolve no mesmo lugar',
     await js(
@@ -400,9 +401,10 @@ try {
     ),
   );
   await js(`q('[data-rename="theme:0"]').click()`);
-  await wait(100);
+  await until(`q('#ask-name')`);
   await js(`q('#ask-name').value='Dia'`);
   await key('Enter', 13);
+  await until(`q('[data-combo="theme:0"]')?.innerText.includes('Dia')`, 'renomear');
   check('renomear', await js(`return q('[data-combo="theme:0"]').innerText.includes('Dia')`));
   await js(`sent.length=0;q('[data-use="theme:0"]').click()`);
   await until(`last('theme.apply')`);
@@ -410,14 +412,16 @@ try {
   check('usar agora aplica direto', await js(`return q('[data-combo="theme:0"]').classList.contains('used')`));
 
   await js(`sent.length=0;q('[data-restore=theme]').click()`);
-  await wait(100);
+  await until(`q('#ask').open`);
   await key('Escape', 27);
+  await until(`!q('#ask').open`, 'fechar com Esc');
   check('Esc cancela a volta ao original', await js(`return !last('theme.restore')&&!q('#ask').open`));
   await js(`q('[data-restore=theme]').click()`);
-  await wait(100);
+  await until(`q('#ask').open`);
   await photo('t_original');
+  check('nada volta antes de confirmar', await js(`return !last('theme.restore')`));
   await js(`q('#ask .primary').click()`);
-  await wait(100);
+  await until(`last('theme.restore')`, 'pedir a volta ao original');
   check('voltar ao original só depois de confirmar', await js(`return !!last('theme.restore')`));
   await js(`reply('restored')`);
   check('estado original', await js(`return q('main').innerText.includes('Aparência original')&&!q('[data-restore=theme]')`));
@@ -454,6 +458,21 @@ try {
     await js(`return document.querySelectorAll('.combo').length===10&&q('#toast').innerText.includes('ilegível')`),
     await js(`return [document.querySelectorAll('.combo').length,bartext()]`),
   );
+  for (const width of [700, 900, 1024, 1100, 1280]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
+    const spilled = [];
+    for (const section of ['icones', 'barra', 'bandeja', 'avisos', 'roletas', 'cores']) {
+      await js(`location.hash='${section}'`);
+      await until(`q('#options .opt')`);
+      await wait(150);
+      spilled.push(
+        ...(await js(`return [...document.querySelectorAll('.opt .face')].filter(f=>{
+          const range=document.createRange();range.selectNodeContents(f);const text=range.getBoundingClientRect(),card=f.getBoundingClientRect();
+          return text.right>card.right-4||text.bottom>card.bottom;}).map(f=>'${section}: '+f.innerText)`)),
+      );
+    }
+    check(`textos dentro dos cartões com ${width} px`, !spilled.length, spilled);
+  }
   check('nenhum erro de página', !problems.length && !(await js(`return sent.some(m=>m.type==='error')`)), problems);
 } catch (e) {
   failed++;
