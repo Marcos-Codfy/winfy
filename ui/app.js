@@ -49,7 +49,7 @@ button.tile{cursor:pointer}
 .cover.on i{animation:dance .8s ease-in-out infinite alternate}.cover.on i:nth-child(2){animation-delay:-.5s}.cover.on i:nth-child(3){animation-delay:-.2s}
 @keyframes dance{to{transform:none}}
 .keys{display:flex;justify-content:space-between}
-.mini{border:0;background:none;padding:.25em;border-radius:50%;cursor:pointer;display:grid;transition:transform .3s var(--spring)}
+.mini{min-width:0;min-height:0;border:0;background:none;padding:.25em;border-radius:50%;cursor:pointer;display:grid;transition:transform .3s var(--spring)}
 .slide{grid-column:1/-1;border-radius:1.5em;padding:.5em 1em;display:grid;align-content:space-around}
 .track{display:flex;align-items:center;gap:.7em}.small{scale:.75}
 .rail{position:relative;flex:1;height:.5em;border-radius:1em;background:color-mix(in srgb,var(--ink) 28%,transparent)}

@@ -40,7 +40,7 @@ label:hover>.face{background:var(--toque)}[disabled] label,[disabled] label:hove
 input:checked+.face{border-color:var(--marca);box-shadow:inset 0 0 0 1.500px var(--marca);background:var(--toque)}
 input:focus-visible+.face,.swatches input:focus-visible+i{outline:3px solid var(--foco);outline-offset:2px}
 .face svg,.pv{flex:none}.pv{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:#120924}
-.mini{width:58px}.m0{fill:none;stroke:var(--suave);stroke-width:1.5}.m1{fill:var(--marca)}.m2{fill:var(--cartao)}
+svg.mini{width:58px}.m0{fill:none;stroke:var(--suave);stroke-width:1.5}.m1{fill:var(--marca)}.m2{fill:var(--cartao)}
 .dot{width:20px;height:20px;border-radius:50%;flex:none;border:1px solid #ffffff55}
 .walls{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding-top:12px}
 .wallopt .face{display:block;height:100%;padding:6px 6px 10px;border:1px solid var(--linha);border-radius:14px}.wallopt b,.wallopt small{padding:0 6px}
