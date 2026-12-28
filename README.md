@@ -34,7 +34,7 @@ Não apague a pasta `.winfy` com o tema em uso: ela guarda a cópia do que havia
 | Bandeja | Wi-Fi, Bluetooth, som, brilho, calendário e notificações em painéis de vidro |
 | Avisos | Volume e brilho em vidro, no lugar do aviso do Windows |
 | Roletas | Converter arquivos e abrir ferramentas por um menu circular |
-| Cores e janelas | Cor de destaque, modo claro ou escuro e cores do Terminal |
+| Cores e janelas | Cor de destaque, modo claro ou escuro e cores do Terminal, do PowerShell e do CMD |
 | Ponteiro | Estilos com cor fixa ou RGB animado |
 
 | Bandeja | Roletas |
@@ -95,11 +95,11 @@ Cada assunto de `src/` segue a Clean Architecture:
 - `Infrastructure`: implementação dessas interfaces (registro, atalhos, áudio, rede e arquivos).
 - `Presentation`: janelas e desenhos na tela.
 
-As classes recebem suas dependências pelo construtor. A montagem fica em `src/Program.cs` e nos arquivos `*Module.cs` e `*Host.cs`. Nas janelas da bandeja e das roletas, a apresentação ainda usa direto algumas classes de leitura da tela e das opções salvas.
+As classes recebem suas dependências pelo construtor. A montagem fica em `src/Program.cs` e nos arquivos `*Module.cs` e `*Host.cs`. Um teste lê o código e falha se uma camada depender de outra no sentido errado.
 
 ### Testar
 
-Os testes usam aparelhos simulados e não alteram o Windows.
+Os testes usam aparelhos simulados e não alteram a aparência do Windows. O primeiro cria uma chave de teste no registro e a apaga no fim.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tests/core/testar.ps1

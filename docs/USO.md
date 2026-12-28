@@ -12,7 +12,7 @@ A janela não precisa ficar aberta.
 - Papel de parede em todos os monitores, em 3D ou em vetor (SVG), cor de destaque e modo claro ou escuro.
 - Barra de tarefas: posição, cor e transparência (vidro fosco, translúcida, transparente ou sólida).
 - Ícones da Lixeira, das pastas, dos atalhos de programas e dos tipos de arquivo. O desenho usa o logo original do programa, então um PDF aberto pelo Brave mantém o leão.
-- Cores do Terminal.
+- Cores do Terminal, do PowerShell e do Prompt de Comando (CMD). Valem para as janelas abertas depois de aplicar.
 - Formato da barra de tarefas: inteira ou em ilhas separadas, uma para os aplicativos e outra para a bandeja (rede, som, bateria e relógio). As ilhas acompanham a quantidade de ícones e o espaço entre elas deixa o clique passar.
 - Bandeja de vidro, quando a barra está em ilhas: sete vidros, três desenhos de ícone, quatro paletas ou cores próprias, em ilha única ou gotas. A opção "Original" mantém a bandeja do Windows.
 - Botão Iniciar, com opção de manter o original.
