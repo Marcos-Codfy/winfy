@@ -27,16 +27,25 @@ namespace Winfy.Tests
                 pc.Saved.Values[0].Data == "azul do Windows" && pc.Saved.Wallpapers["monitor"] == "antes.png"
             );
             check("atalhos recusados são informados", theme.Failed.Single() == "protegido.lnk" && theme.Applied);
+            check(
+                "os atalhos são avisados depois do cache de ícones",
+                pc.Log.LastIndexOf("lembra os atalhos") > pc.Log.FindLastIndex(l => l.StartsWith("avisa"))
+            );
             check("sem mudança de cor não avisa de novo", pc.Log.Count(l => l.StartsWith("avisa")) == 1);
 
             theme.Apply(Request());
-            check("a segunda aplicação não troca o retrato", pc.Saved.Values.Count == 1 && pc.Saved.Values[0].Data == "azul do Windows");
+            check("a segunda aplicação não troca o retrato", pc.Saved.Values.Count == 2 && pc.Saved.Values[0].Data == "azul do Windows");
             theme.Restore();
             check("voltar ao original devolve as cores e apaga o retrato", pc.Color == "azul do Windows" && !theme.Applied);
             check(
                 "as opções da barra saem antes do recorte",
                 pc.At("desliga barra") < pc.At("barra inteira") && pc.At("barra inteira") < pc.At("barra opaca")
             );
+            check(
+                "a volta também avisa os atalhos por último",
+                pc.Log.LastIndexOf("lembra os atalhos") > pc.Log.FindLastIndex(l => l.StartsWith("avisa"))
+            );
+            check("o console volta às cores de antes", pc.Console == "preto do Windows");
             int steps = pc.Log.Count;
             theme.Restore();
             check("voltar sem nada aplicado não faz nada", pc.Log.Count == steps);
@@ -47,6 +56,14 @@ namespace Winfy.Tests
                 bool failed = CoreTests.Throws<InvalidOperationException>(() => new ThemeService(pc.Parts, true).Apply(Request()));
                 check("falha em '" + step + "' não toca no Windows", failed && !Changes.Any(pc.Log.Contains));
             }
+            pc = new FakeWindows();
+            pc.Saved = new ThemeBackup(); // retrato de uma versão que ainda não cuidava do console
+            pc.Saved.Values.Add(new SavedValue { Key = "cor", Data = "azul do Windows" });
+            theme = new ThemeService(pc.Parts, true);
+            theme.Apply(Request());
+            bool dressed = pc.Console == "tema";
+            theme.Restore();
+            check("retrato antigo ganha o console antes da troca", dressed && pc.Console == "preto do Windows");
             pc = new FakeWindows { FailAt = "barra" };
             theme = new ThemeService(pc.Parts, true);
             CoreTests.Throws<InvalidOperationException>(() => theme.Apply(Request()));

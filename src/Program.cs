@@ -138,7 +138,7 @@ namespace Winfy
             bool admin = Elevation.IsAdmin;
             var steps = new StepLog(data);
             var backups = new BackupFile(data);
-            var shortcuts = new ShortcutIcons(data, steps, admin);
+            var shortcuts = new ShortcutIcons(data);
             var theme = new ThemeService(
                 new ThemeParts
                 {
@@ -146,9 +146,9 @@ namespace Winfy
                     Wallpaper = new WindowsWallpaper(Path.Combine(AppPaths.Folder, "ui", "fundos"), data),
                     Colors = new WindowsColors(),
                     Sets = new IconSet(data),
-                    Icons = new WindowsIcons(shortcuts, steps),
+                    Icons = new WindowsIcons(shortcuts, new RegistryIcons(data, admin), steps),
                     Pins = new StartMenu(data, steps, admin),
-                    Terminal = new TerminalColors(),
+                    Terminals = new ITerminalColors[] { new TerminalColors(), new ConsoleColors() },
                     Taskbar = Options(),
                     Announcer = new WindowsAnnouncer(steps),
                     Steps = steps,

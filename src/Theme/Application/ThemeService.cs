@@ -55,6 +55,8 @@ namespace Winfy.Theme.Application
             // 2. Cópia de segurança em disco.
             var backup = parts.Backups.Load() ?? Snapshot();
             parts.Colors.Complete(backup);
+            foreach (var terminal in parts.Terminals)
+                terminal.Complete(backup);
             if (icons != null)
                 parts.Icons.Snapshot(backup, request);
             parts.Backups.Save(backup);
@@ -72,14 +74,16 @@ namespace Winfy.Theme.Application
                 Failed = parts.Icons.Apply(icons, request, backup, () => parts.Backups.Save(backup));
                 parts.Backups.Save(backup);
             }
-            if (request.Terminal)
-                parts.Terminal.Write();
-            else
-                parts.Terminal.Remove();
+            foreach (var terminal in parts.Terminals)
+                if (request.Terminal)
+                    terminal.Write();
+                else
+                    terminal.Remove(backup);
             parts.Steps.Mark("ícones trocados: " + parts.Icons.Changed);
             parts.Taskbar.Apply(request, icons);
             parts.Steps.Mark("barra");
             parts.Announcer.Changed(colors, icons == null || parts.Icons.Changed > 0);
+            parts.Icons.Remind();
             parts.Pins.Apply(links, pins);
             parts.Steps.Mark("menu Iniciar");
 
@@ -108,10 +112,12 @@ namespace Winfy.Theme.Application
             parts.Steps.Mark("ícones");
             parts.Taskbar.Uncut();
             parts.Colors.Restore(backup);
-            parts.Terminal.Remove();
+            foreach (var terminal in parts.Terminals)
+                terminal.Remove(backup);
             parts.Wallpaper.Restore(backup);
             parts.Steps.Mark("cores e papel de parede");
             parts.Announcer.Changed(true, true);
+            parts.Icons.Remind();
             parts.Taskbar.Opaque();
             parts.Taskbar.StartWithWindows();
             parts.Backups.Delete(); // a próxima aplicação tira um retrato novo

@@ -34,8 +34,8 @@ namespace Winfy.Theme.Infrastructure
             string dir = Path.Combine(root, DateTime.Now.ToString("yyyyMMddHHmmss"));
             Directory.CreateDirectory(dir);
             foreach (var icon in icons)
-                File.WriteAllBytes(Path.Combine(dir, icon.Key + ".ico"), Pack(icon.Value));
-            File.WriteAllText(Path.Combine(dir, Mark), key + "\n" + icons.Count); // por último: só vale se tudo foi gravado
+                System.IO.File.WriteAllBytes(Path.Combine(dir, icon.Key + ".ico"), Pack(icon.Value));
+            System.IO.File.WriteAllText(Path.Combine(dir, Mark), key + "\n" + icons.Count); // por último: só vale se tudo foi gravado
             return dir;
         }
 
@@ -48,9 +48,9 @@ namespace Winfy.Theme.Infrastructure
                 foreach (string dir in ByUse())
                 {
                     string mark = Path.Combine(dir, Mark);
-                    if (!File.Exists(mark))
+                    if (!System.IO.File.Exists(mark))
                         continue;
-                    var lines = File.ReadAllText(mark).Split('\n');
+                    var lines = System.IO.File.ReadAllText(mark).Split('\n');
                     if (lines.Length == 2 && !sets.ContainsKey(lines[0]) && lines[1] == Directory.GetFiles(dir, "*.ico").Length.ToString())
                         sets[lines[0]] = dir;
                 }
@@ -61,7 +61,7 @@ namespace Winfy.Theme.Infrastructure
         /// <summary>Marca o conjunto como o último usado.</summary>
         public void Touch(string dir)
         {
-            File.SetLastWriteTimeUtc(Path.Combine(dir, Mark), DateTime.UtcNow);
+            System.IO.File.SetLastWriteTimeUtc(Path.Combine(dir, Mark), DateTime.UtcNow);
         }
 
         /// <summary>Apaga os mais antigos. O penúltimo fica: o Explorer pode levar um tempo para trocar e, sem o arquivo, mostraria o ícone amarelo.</summary>
@@ -74,14 +74,14 @@ namespace Winfy.Theme.Infrastructure
         List<string> ByUse()
         {
             return Directory.Exists(root)
-                ? Directory.GetDirectories(root).OrderByDescending(d => File.GetLastWriteTimeUtc(Path.Combine(d, Mark))).ToList()
+                ? Directory.GetDirectories(root).OrderByDescending(d => System.IO.File.GetLastWriteTimeUtc(Path.Combine(d, Mark))).ToList()
                 : new List<string>();
         }
 
         /// <summary>A maior imagem de um ícone, em PNG.</summary>
         public static byte[] Largest(string file)
         {
-            var b = File.ReadAllBytes(file);
+            var b = System.IO.File.ReadAllBytes(file);
             int best = 0,
                 most = -1;
             for (int i = 0; i < BitConverter.ToInt16(b, 4); i++)
@@ -124,6 +124,15 @@ namespace Winfy.Theme.Infrastructure
                 w.Flush();
                 return ms.ToArray();
             }
+        }
+
+        /// <summary>Arquivo de um ícone já gravado.</summary>
+        public static string File(string dir, string name)
+        {
+            string file = Path.Combine(dir, name + ".ico");
+            if (!System.IO.File.Exists(file))
+                throw new ArgumentException("Ícone desconhecido: " + name);
+            return file;
         }
     }
 }

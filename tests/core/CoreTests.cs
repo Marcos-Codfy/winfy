@@ -10,6 +10,7 @@ namespace Winfy.Tests
 
         static int Main()
         {
+            ConsoleTests.Run(Check);
             ThemeTests.Run(Check);
             RequestTests.Run(Check);
             IslandTests.Run(Check);

@@ -58,6 +58,12 @@ namespace Winfy.Theme.Application
         /// <returns>Atalhos que não puderam ser alterados.</returns>
         List<string> Apply(string dir, ThemeRequest request, ThemeBackup backup, Action save);
         void Restore(ThemeBackup backup);
+
+        /// <summary>
+        /// Avisa de novo os atalhos trocados. O primeiro aviso sai antes de o Explorer refazer o cache de ícones,
+        /// e a barra de tarefas pode ficar com o desenho antigo.
+        /// </summary>
+        void Remind();
     }
 
     /// <summary>Itens fixados do menu Iniciar.</summary>
@@ -72,10 +78,13 @@ namespace Winfy.Theme.Application
         void Restore(Task<string> pinned);
     }
 
+    /// <summary>Cores do texto e do fundo em um tipo de janela de texto.</summary>
     interface ITerminalColors
     {
+        /// <summary>Acrescenta ao retrato o que vai ser trocado e ainda não está nele.</summary>
+        void Complete(ThemeBackup backup);
         void Write();
-        void Remove();
+        void Remove(ThemeBackup backup);
     }
 
     /// <summary>Opções da barra de tarefas, lidas pelo processo que cuida dela.</summary>
@@ -119,7 +128,7 @@ namespace Winfy.Theme.Application
         public IIconSets Sets;
         public IIcons Icons;
         public IStartPins Pins;
-        public ITerminalColors Terminal;
+        public ITerminalColors[] Terminals;
         public ITaskbarOptions Taskbar;
         public IAnnouncer Announcer;
         public IStepLog Steps;

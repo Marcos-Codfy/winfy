@@ -1,4 +1,4 @@
-﻿# Testa tema, barra e janela com um Windows simulado. Não muda nada no computador.
+﻿# Testa tema, barra e janela com um Windows simulado. Só cria e apaga uma chave de teste no registro.
 param([string]$pasta = "$env:TEMP\winfy-core")
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path (Split-Path $PSScriptRoot)

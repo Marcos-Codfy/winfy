@@ -299,7 +299,7 @@ const PAGES = {
       choice(
         'term',
         'Terminal',
-        'Cores do texto e do fundo no Terminal do Windows.',
+        'Cores do texto e do fundo no Terminal, no PowerShell e no CMD. Vale para janelas novas.',
         [
           ['Codfy', 1],
           ['Originais', 0],

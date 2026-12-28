@@ -23,7 +23,8 @@ namespace Winfy.Tests
         public string FailAt;
         public bool ColorsDrift; // o Windows regrava a cor de destaque depois da troca do papel de parede
         public ThemeBackup Saved;
-        public string Color = "azul do Windows";
+        public string Color = "azul do Windows",
+            Console = "preto do Windows";
         int colorPasses;
 
         void Do(string step)
@@ -50,7 +51,7 @@ namespace Winfy.Tests
                     Sets = this,
                     Icons = this,
                     Pins = this,
-                    Terminal = this,
+                    Terminals = new ITerminalColors[] { this },
                     Taskbar = this,
                     Announcer = this,
                     Steps = this,
@@ -156,6 +157,11 @@ namespace Winfy.Tests
             return new List<string> { "protegido.lnk" };
         }
 
+        void IIcons.Remind()
+        {
+            Do("lembra os atalhos");
+        }
+
         void IIcons.Restore(ThemeBackup backup)
         {
             Do("icones de antes");
@@ -185,11 +191,19 @@ namespace Winfy.Tests
         void ITerminalColors.Write()
         {
             Do("terminal");
+            Console = "tema";
         }
 
-        void ITerminalColors.Remove()
+        void ITerminalColors.Complete(ThemeBackup backup)
+        {
+            if (!backup.Values.Exists(v => v.Key == "console"))
+                backup.Values.Add(new SavedValue { Key = "console", Data = Console });
+        }
+
+        void ITerminalColors.Remove(ThemeBackup backup)
         {
             Do("tira terminal");
+            Console = backup.Values.Find(v => v.Key == "console").Data;
         }
 
         void ITaskbarOptions.Apply(ThemeRequest request, string iconDir)
