@@ -94,9 +94,8 @@ namespace Winfy.Tray.Presentation
     {
         byte[] from;
         Image cover;
-        string title = "";
-        int changed;
-        bool rolling;
+        readonly RollingText title = new RollingText(),
+            artist = new RollingText();
 
         public override bool Contains(PointF p)
         {
@@ -105,9 +104,7 @@ namespace Winfy.Tray.Presentation
 
         public override bool Moving(int now)
         {
-            if (rolling && now - changed > 320)
-                rolling = false;
-            return base.Moving(now) | rolling | (State().Playing && !Still && cover == null);
+            return base.Moving(now) | title.Moving(now) | artist.Moving(now) | (State().Playing && !Still && cover == null);
         }
 
         protected override void Draw(Painter p, int now)
@@ -122,12 +119,6 @@ namespace Winfy.Tray.Presentation
                 cover = Load(s.Cover);
             }
             string text = s.HasMedia ? (s.Title == "" ? "Tocando agora" : s.Title) : "Nada tocando";
-            if (text != title)
-            {
-                rolling = title != "" && !Still;
-                changed = now;
-                title = text;
-            }
             p.Fill(Box, Radius, 0xFFFFFF, p.Look.Lift);
             var art = new RectangleF(Box.Left + .8f * e, Box.Top + .8f * e, 2.7f * e, 2.7f * e);
             using (var shape = Painter.Round(art, .7f * e))
@@ -164,12 +155,10 @@ namespace Winfy.Tray.Presentation
                         );
                     }
                 }
-            double t = rolling ? Ease.Spring.At((now - changed) / 300.0) : 1;
-            float dy = (float)(e * (1 - t));
             float w = Box.Width - 1.5f * e,
                 top = art.Bottom + .25f * e;
-            p.Text(text, new RectangleF(Box.Left + .8f * e, top + dy, w, 1.35f * e), 1, true, Side.Left, Math.Min(1, t));
-            p.Text(s.Artist, new RectangleF(Box.Left + .8f * e, top + 1.25f * e + dy, w, 1.2f * e), .86f, false, Side.Left, Math.Min(1, t));
+            title.Draw(p, text, new RectangleF(Box.Left + .8f * e, top, w, 1.35f * e), 1, true, Side.Left, now);
+            artist.Draw(p, s.Artist, new RectangleF(Box.Left + .8f * e, top + 1.25f * e, w, 1.2f * e), .86f, false, Side.Left, now);
         }
 
         static Image Load(byte[] png)

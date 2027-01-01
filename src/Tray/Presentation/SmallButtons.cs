@@ -39,32 +39,17 @@ namespace Winfy.Tray.Presentation
     {
         public Action<Segment, Painter, int> Content;
         public Glide Turn = new Glide(0);
-        string text = "";
-        int rolled = -10000;
+        readonly RollingText rolling = new RollingText();
 
         public override bool Moving(int now)
         {
-            return base.Moving(now) | Turn.Moving(now) | now - rolled < 300;
-        }
-
-        public void Roll(int now)
-        {
-            if (!Still)
-                rolled = now;
+            return base.Moving(now) | Turn.Moving(now) | rolling.Moving(now);
         }
 
         /// <summary>Texto que troca rolando, como um contador.</summary>
         public void Rolling(Painter p, string now, RectangleF box, Side side, int time)
         {
-            if (now != text)
-            {
-                if (text != "")
-                    Roll(time);
-                text = now;
-            }
-            double t = time - rolled < 300 ? Ease.Spring.At((time - rolled) / 280.0) : 1;
-            box.Offset(0, (float)(.7 * p.Em * (1 - t)));
-            p.Text(now, box, 1, true, side, Math.Min(1, t));
+            rolling.Draw(p, now, box, 1, true, side, time);
         }
 
         public void IconAt(Painter p, string name, RectangleF box, int now)

@@ -199,16 +199,24 @@ namespace Winfy.Tray.Presentation
             if (!Visible)
                 return false;
             int now = Clock();
-            bool moving = shine.Moving(now) | Entering(now);
-            foreach (var w in Items)
-                moving |= w.Moving(now);
+            bool moving = shine.Moving(now) | Entering(now) | ItemsMoving(now);
             if (!moving && !dirty)
                 return false;
-            dirty = moving; // o último quadro sai com tudo parado
+            dirty = false;
             Render(now);
+            moving |= ItemsMoving(now); // desenhar pode começar uma animação, como a troca do minuto
+            dirty |= moving; // o último quadro sai com tudo parado
             if (inside && held == null)
                 Point(Find(pointer)); // a lista pode ter andado sob o ponteiro
             return moving || dirty;
+        }
+
+        bool ItemsMoving(int now)
+        {
+            bool moving = false;
+            foreach (var w in Items)
+                moving |= w.Moving(now); // todos respondem: cada um encerra aqui a própria animação
+            return moving;
         }
 
         protected virtual bool Entering(int now)
