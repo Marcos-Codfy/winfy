@@ -14,7 +14,7 @@ A janela não precisa ficar aberta.
 - Ícones da Lixeira, das pastas, dos atalhos de programas e dos tipos de arquivo. O desenho usa o logo original do programa, então um PDF aberto pelo Brave mantém o leão.
 - Cores do Terminal, do PowerShell e do Prompt de Comando (CMD). Valem para as janelas abertas depois de aplicar.
 - Formato da barra de tarefas: inteira ou em ilhas separadas, uma para os aplicativos e outra para a bandeja (rede, som, bateria e relógio). As ilhas acompanham a quantidade de ícones e o espaço entre elas deixa o clique passar.
-- Bandeja de vidro, quando a barra está em ilhas: sete vidros, três desenhos de ícone, quatro paletas ou cores próprias, em ilha única ou gotas. A opção "Original" mantém a bandeja do Windows.
+- Bandeja de vidro, quando a barra está em ilhas: sete vidros, três desenhos de ícone (traço fino, cheio ou dois tons), quatro paletas ou cores próprias, em ilha única ou gotas. A opção "Original" mantém a bandeja do Windows.
 - Botão Iniciar, com opção de manter o original.
 - Apps da Microsoft Store fixados no menu Iniciar. O tema cria atalhos com o ícone novo na pasta "Apps do tema" do menu e troca os fixados por eles, na mesma ordem.
 - Lugares do Explorador: Início, Galeria, Área de Trabalho, Downloads, Documentos, Imagens, Músicas, Vídeos, Este Computador, discos, Rede, Linux e Painel de Controle.
@@ -25,10 +25,11 @@ O menu Iniciar pode mostrar alguns ícones antigos até o próximo login. O Winf
 
 ## Bandeja de vidro
 - **Rede, som e bateria** abrem o painel rápido: Wi-Fi, Bluetooth, modo avião, música, Projetar, luz noturna, economia de energia, brilho, volume e atalhos.
-- **Wi-Fi** abre a lista de redes, para conectar, desconectar, digitar a senha ou esquecer uma rede. **Bluetooth** abre os aparelhos pareados. O botão ao lado do volume abre as saídas de som e o volume de cada programa. O botão direito em Wi-Fi e Bluetooth liga e desliga direto. Esc volta uma tela.
+- **Wi-Fi** abre a lista de redes, para conectar, desconectar, digitar a senha ou esquecer uma rede. **Bluetooth** abre os aparelhos pareados e mostra a carga do fone ligado, quando ele a informa ao Windows. O botão ao lado do volume abre as saídas de som e o volume de cada programa. O botão direito em Wi-Fi e Bluetooth liga e desliga direto. Esc volta uma tela.
 - A lista de Wi-Fi mostra a rede conectada e, abaixo, as outras do sinal mais forte para o mais fraco. As de sinal muito fraco ficam atrás de um botão.
 - **Setinha** mostra os programas ocultos, começando pela última lista conhecida. O botão esquerdo abre o programa e o direito mostra o menu dele. "Escolher ícones" abre a página do Windows que define o que fica na barra.
 - **Relógio** abre o calendário e as notificações. No calendário, clique no título para escolher o mês e, de novo, para escolher o ano. As setas e a roda do mouse avançam e voltam, Esc volta uma página e **Hoje** traz de volta a data atual. **Idioma** troca o teclado. A roda do mouse sobre a ilha muda o volume.
+- **Música:** o painel comanda o programa que está tocando. Se nenhum estiver, vale o último que você usou.
 - **Cores próprias:** se uma cor deixar o texto ou o ícone difícil de ler, o Winfy usa o tom legível mais próximo e avisa.
 
 ## Ilha dos aplicativos e avisos
