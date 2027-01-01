@@ -18,12 +18,15 @@ namespace Winfy.Tray.Presentation
     class MiniButton : Widget
     {
         public Func<string> Changing; // ícone que depende do estado, como tocar e pausar
+        public Func<bool> Able; // nulo: sempre aceita o clique
         public float Size = 1.35f;
 
         protected override void Draw(Painter p, int now)
         {
             if (Changing != null)
                 Icon = Changing();
+            if (Able != null)
+                Enabled = Able();
             p.Fill(Box, Radius, 0xFFFFFF, .16 * hover.At(now));
             float s = Size * p.Em;
             double a = p.Alpha;

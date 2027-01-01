@@ -17,12 +17,13 @@ namespace Winfy.Tray.Infrastructure
         readonly IntPtr window;
         volatile bool closed;
 
-        public Runner(Action<Exception> onError)
+        /// <param name="name">Nome da linha de execução, para achá-la em uma medição.</param>
+        public Runner(Action<Exception> onError, string name)
         {
             failed = onError;
             CreateHandle(new CreateParams { Parent = new IntPtr(-3) });
             window = Handle;
-            var t = new Thread(Loop) { IsBackground = true, Name = "bandeja" };
+            var t = new Thread(Loop) { IsBackground = true, Name = name };
             t.SetApartmentState(ApartmentState.MTA);
             t.Priority = ThreadPriority.AboveNormal; // passa quase todo o tempo parada; com o computador cheio, o clique não pode esperar
             t.Start();

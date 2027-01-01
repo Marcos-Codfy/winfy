@@ -18,7 +18,8 @@ namespace Winfy.Tray
         public static TrayPresenter Create(string dataDir, Action<Exception> onError, Action<Exception> onBroken)
         {
             var look = TrayLookFile.Read(System.IO.File.ReadAllText(File(dataDir)));
-            var runner = new Runner(onError);
+            var runner = new Runner(onError, "bandeja");
+            var player = new Runner(onError, "musica");
             var hidden = new WindowsHiddenIcons();
             var sound = new DefaultVolume(new CoreAudioOutputs());
             var devices = new TrayDevices
@@ -30,6 +31,7 @@ namespace Winfy.Tray
                 Radios = new WindowsRadios(),
                 Keyboard = new WindowsKeyboard(),
                 Media = new WindowsMedia(),
+                MediaKeys = new MediaKeyboard(),
                 Projection = new WindowsProjection(),
                 Shell = new WindowsShell(),
                 Hidden = hidden,
@@ -45,7 +47,7 @@ namespace Winfy.Tray
             };
             return new TrayPresenter(
                 look,
-                new TrayService(devices, runner),
+                new TrayService(devices, runner, player),
                 new HiddenService(hidden, new HiddenIconFile(Path.Combine(dataDir, "ocultos.bin")), runner),
                 lists,
                 new TrayDesk
@@ -57,6 +59,7 @@ namespace Winfy.Tray
                 runner,
                 onBroken,
                 runner,
+                player,
                 wifi,
                 hidden,
                 sound

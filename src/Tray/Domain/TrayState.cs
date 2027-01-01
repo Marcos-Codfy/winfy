@@ -34,7 +34,9 @@ namespace Winfy.Tray.Domain
         public string Language = "",
             Layout = "";
         public bool HasMedia,
-            Playing;
+            Playing,
+            CanNext,
+            CanPrevious;
         public string Title = "",
             Artist = "";
         public byte[] Cover;

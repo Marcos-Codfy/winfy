@@ -16,8 +16,6 @@ namespace Winfy.Tray.Domain
                 yield return Of("battery", true);
             if (old.Layout != "" && (now.Language != old.Language || now.Layout != old.Layout))
                 yield return Of("language", true);
-            if (now.Title != old.Title)
-                yield return Of("music", true);
             if (old.EnergySaver.HasValue && now.EnergySaver != old.EnergySaver)
                 yield return Of("leaf", now.EnergySaver == true);
             if (old.NightLight.HasValue && now.NightLight != old.NightLight)

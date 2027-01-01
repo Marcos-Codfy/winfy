@@ -158,7 +158,7 @@ namespace Winfy.Wheel.Tests
             form.Show();
             Spin(400);
             var notes = new Notes();
-            var run = new Runner(ex => Check("sem erro", false, ex));
+            var run = new Runner(ex => Check("sem erro", false, ex), "teste");
             var all = System.Windows.Forms.SystemInformation.VirtualScreen;
             Func<IntPtr> picker = () => FindWindow(null, "Winfy Seleção");
             Action<int, int, int, int> send = (m, w, x, y) =>

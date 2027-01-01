@@ -21,7 +21,7 @@ namespace Winfy.Notice
         public static NoticePresenter Create(string dataDir, Action<Exception> onError, Action<Exception> onBroken)
         {
             var look = TrayLookFile.Read(System.IO.File.ReadAllText(File(dataDir)));
-            var run = new Runner(onError);
+            var run = new Runner(onError, "avisos");
             var sound = new DefaultVolume(new CoreAudioOutputs());
             var lights = new WmiBrightnessEvents();
             var native = new WindowsNotice();

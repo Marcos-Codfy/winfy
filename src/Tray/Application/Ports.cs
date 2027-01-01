@@ -41,7 +41,15 @@ namespace Winfy.Tray.Application
     interface IMedia
     {
         void Read(TrayState into);
-        void Send(MediaKey key);
+
+        /// <summary>Falso se nenhum programa aceitou o comando.</summary>
+        bool Send(MediaKey key);
+    }
+
+    /// <summary>As teclas de música do teclado.</summary>
+    interface IMediaKeys
+    {
+        void Press(MediaKey key);
     }
 
     interface IProjection
@@ -127,6 +135,7 @@ namespace Winfy.Tray.Application
         public IRadios Radios;
         public IKeyboard Keyboard;
         public IMedia Media;
+        public IMediaKeys MediaKeys;
         public IProjection Projection;
         public IShell Shell;
         public IHiddenIcons Hidden;

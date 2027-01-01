@@ -37,6 +37,7 @@ namespace Winfy.Tray.Application
             });
         }
 
+        /// <summary>Mostra uma leitura e avisa o que mudou.</summary>
         void Take(Action<TrayState> patch)
         {
             TrayState old = State,
@@ -54,10 +55,16 @@ namespace Winfy.Tray.Application
         /// <param name="hold">Por quanto tempo ignorar leituras.</param>
         public void Change(Action<TrayState> patch, int hold)
         {
+            heldUntil = run.Now + hold;
+            Show(patch);
+        }
+
+        /// <summary>Muda o que está na tela sem segurar as leituras dos outros aparelhos.</summary>
+        public void Show(Action<TrayState> patch)
+        {
             var s = State.Copy();
             patch(s);
             State = s;
-            heldUntil = run.Now + hold;
             Changed();
         }
 

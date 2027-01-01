@@ -152,11 +152,11 @@ namespace Winfy.Tray.Presentation
                 list.Add(w);
                 return w;
             };
-            mini("prev", .7f, "Música anterior", MediaKey.Previous);
+            mini("prev", .7f, "Música anterior", MediaKey.Previous).Able = () => s().CanPrevious;
             var play = mini("play", 3.4f, "Tocar ou pausar", MediaKey.PlayPause);
             play.Changing = () => s().Playing ? "pause" : "play";
             play.Size = 1.6f;
-            mini("next", 6.1f, "Próxima música", MediaKey.Next);
+            mini("next", 6.1f, "Próxima música", MediaKey.Next).Able = () => s().CanNext;
             RoundTile blue = null;
             blue = round(
                 "bluetooth",

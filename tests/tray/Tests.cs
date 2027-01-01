@@ -49,6 +49,7 @@ namespace Winfy.Tray.Tests
             Service();
             Lists.Run(Check);
             CalendarTests.Run(Check);
+            MediaTests.Run((n, p) => Check(n, p));
             MotionTests.Run((n, p) => Check(n, p));
             HiddenTests.Run((n, p) => Check(n, p), Path.GetTempPath());
             LookTests.Run((n, p) => Check(n, p), File.ReadAllText(a[0]));
@@ -219,7 +220,7 @@ namespace Winfy.Tray.Tests
 
         static TrayService New(FakePc pc, FakeRunner run)
         {
-            var s = new TrayService(pc.All, run);
+            var s = new TrayService(pc.All, run, run);
             s.Poll();
             s.PanelOpened();
             run.Drain();
@@ -347,7 +348,7 @@ namespace Winfy.Tray.Tests
             var pc2 = new FakePc();
             var run2 = new FakeRunner { Now = 1000 };
             pc2.Saver.Now = false;
-            var s2 = new TrayService(pc2.All, run2);
+            var s2 = new TrayService(pc2.All, run2, run2);
             Check("antes da primeira leitura, nada é dado como lido", !s2.State.PanelKnown && s2.State.Brightness < 0);
             s2.ToggleEnergySaver();
             run2.Drain();

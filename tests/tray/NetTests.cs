@@ -40,7 +40,7 @@ namespace Winfy.Tray.Tests
 
             var pc = new FakePc();
             var run = new FakeRunner { Now = 1000 };
-            var s = new TrayService(pc.All, run);
+            var s = new TrayService(pc.All, run, run);
             s.Poll();
             run.Drain();
             check("Wi-Fi mostra o nome da rede", NetLinks.Detail(s.State) == "Rede de teste" && NetLinks.Title(s.State.Link) == "Wi-Fi");

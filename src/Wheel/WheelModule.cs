@@ -23,7 +23,7 @@ namespace Winfy.Wheel
         {
             string text = System.IO.File.ReadAllText(File(dataDir));
             var options = WheelOptions.Read(text);
-            var run = new Runner(onError);
+            var run = new Runner(onError, "roletas");
             var screen = new ScreenReader();
             var pointer = new WindowsPointer();
             var picker = new ScreenPicker(screen);

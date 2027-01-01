@@ -14,6 +14,7 @@ namespace Winfy.Tray.Tests
             IRadios,
             IKeyboard,
             IMedia,
+            IMediaKeys,
             IProjection,
             IShell,
             IHiddenIcons,
@@ -102,17 +103,33 @@ namespace Winfy.Tray.Tests
             s.Layout = "PTB2";
         }
 
+        public bool Song = true,
+            Playing = true,
+            Deaf; // Deaf: o programa não aceita comandos
+
         void IMedia.Read(TrayState s)
         {
-            s.HasMedia = true;
-            s.Playing = true;
+            if (!Song)
+                return;
+            s.HasMedia = s.CanNext = true;
+            s.Playing = Playing;
             s.Title = "Uma música";
             s.Artist = "Artista";
         }
 
-        void IMedia.Send(MediaKey key)
+        bool IMedia.Send(MediaKey key)
         {
+            if (Deaf || !Song)
+                return false;
             Log.Add(key.ToString());
+            if (key == MediaKey.PlayPause)
+                Playing = !Playing;
+            return true;
+        }
+
+        void IMediaKeys.Press(MediaKey key)
+        {
+            Log.Add("tecla " + key);
         }
 
         ProjectMode mode = ProjectMode.Internal;
@@ -194,6 +211,7 @@ namespace Winfy.Tray.Tests
                     Radios = this,
                     Keyboard = this,
                     Media = this,
+                    MediaKeys = this,
                     Projection = this,
                     Shell = this,
                     Hidden = this,

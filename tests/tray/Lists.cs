@@ -400,7 +400,7 @@ namespace Winfy.Tray.Tests
         {
             var run = new FakeRunner { Now = 5000 };
             var pc = new FakePc();
-            var s = new TrayService(pc.All, run);
+            var s = new TrayService(pc.All, run, run);
             s.Poll();
             s.PanelOpened();
             run.Drain();

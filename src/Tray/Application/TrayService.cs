@@ -14,6 +14,7 @@ namespace Winfy.Tray.Application
         readonly TrayReadings read;
         readonly IRunner run;
         readonly TrayStore store;
+        readonly MediaService media;
         int polls;
         bool panel,
             wifiBefore,
@@ -45,12 +46,14 @@ namespace Winfy.Tray.Application
             remove { store.Refused -= value; }
         }
 
-        public TrayService(TrayDevices devices, IRunner runner)
+        /// <param name="mediaRunner">Fila do player, separada para o clique não esperar os outros aparelhos.</param>
+        public TrayService(TrayDevices devices, IRunner runner, IRunner mediaRunner)
         {
             pc = devices;
             read = new TrayReadings(devices);
             run = runner;
             store = new TrayStore(runner);
+            media = new MediaService(devices.Media, devices.MediaKeys, store, mediaRunner);
             pc.Volume.Changed += () => store.Read("som", read.Volume);
         }
 
@@ -63,7 +66,7 @@ namespace Winfy.Tray.Application
             if (polls % 5 == 0)
                 store.Read("som", read.Volume);
             if (panel || polls == 0)
-                store.Read("painel", read.Panel);
+                ReadPanel();
             run.Work("arrumar ocultos", pc.Hidden.Tidy);
             polls++;
         }
@@ -71,7 +74,13 @@ namespace Winfy.Tray.Application
         public void PanelOpened()
         {
             panel = true;
+            ReadPanel();
+        }
+
+        void ReadPanel()
+        {
             store.Read("painel", read.Panel);
+            media.Refresh();
         }
 
         public void PanelClosed()
@@ -250,9 +259,7 @@ namespace Winfy.Tray.Application
 
         public void Media(MediaKey key)
         {
-            if (key == MediaKey.PlayPause)
-                store.Change(s => s.Playing = !s.Playing, Hold);
-            run.Work("midia " + key, () => pc.Media.Send(key));
+            media.Send(key);
         }
 
         public void Open(ShellTarget target)
