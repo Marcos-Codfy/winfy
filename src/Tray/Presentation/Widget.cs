@@ -34,6 +34,11 @@ namespace Winfy.Tray.Presentation
         public string Name = "",
             Icon = "",
             Hint = "";
+        public Func<string> Says; // ajuda que depende do estado; nulo usa Hint
+        public string Help
+        {
+            get { return Says == null ? Hint : Says(); }
+        }
         public Action Run,
             Menu; // Menu: botão direito
         public Func<bool> IsOn;

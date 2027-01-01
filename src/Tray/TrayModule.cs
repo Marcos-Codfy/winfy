@@ -20,6 +20,7 @@ namespace Winfy.Tray
             var look = TrayLookFile.Read(System.IO.File.ReadAllText(File(dataDir)));
             var runner = new Runner(onError, "bandeja");
             var player = new Runner(onError, "musica");
+            var power = new BluetoothNodes();
             var hidden = new WindowsHiddenIcons();
             var sound = new DefaultVolume(new CoreAudioOutputs());
             var devices = new TrayDevices
@@ -32,6 +33,7 @@ namespace Winfy.Tray
                 Keyboard = new WindowsKeyboard(),
                 Media = new WindowsMedia(),
                 MediaKeys = new MediaKeyboard(),
+                Power = power,
                 Projection = new WindowsProjection(),
                 Shell = new WindowsShell(),
                 Hidden = hidden,
@@ -42,7 +44,7 @@ namespace Winfy.Tray
             var lists = new TrayLists
             {
                 Wifi = new WifiService(wifi, runner),
-                Gadgets = new GadgetService(new WindowsGadgets(), runner),
+                Gadgets = new GadgetService(new WindowsGadgets(), power, runner),
                 Sound = new SoundService(new WindowsOutputs(), new WindowsAppSounds(), runner),
             };
             return new TrayPresenter(

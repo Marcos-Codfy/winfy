@@ -93,15 +93,33 @@ namespace Winfy.Tray.Tests
         }
     }
 
-    sealed class FakeGadgets : IGadgets
+    sealed class FakeGadgets : IGadgets, IGadgetPower
     {
         public bool Refuse;
+        public GadgetPower[] Charges =
+        {
+            new GadgetPower
+            {
+                Container = "caixa 1",
+                Name = "Fone",
+                Battery = 60,
+                Connected = true,
+                Sound = true,
+            },
+        };
+
+        GadgetPower[] IGadgetPower.Read()
+        {
+            return Charges;
+        }
+
         public Gadget[] All =
         {
             new Gadget
             {
                 Id = "1",
                 Name = "Fone",
+                Container = "caixa 1",
                 CanConnect = true,
                 Kind = GadgetKind.Sound,
             },
@@ -120,6 +138,7 @@ namespace Winfy.Tray.Tests
                 {
                     Id = g.Id,
                     Name = g.Name,
+                    Container = g.Container,
                     CanConnect = g.CanConnect,
                     Kind = g.Kind,
                     Connected = g.Connected,
@@ -351,7 +370,7 @@ namespace Winfy.Tray.Tests
             );
 
             var things = new FakeGadgets();
-            var gadgets = new GadgetService(things, run);
+            var gadgets = new GadgetService(things, things, run);
             gadgets.Start();
             run.Drain();
             gadgets.Toggle(gadgets.List[1]);
@@ -359,10 +378,13 @@ namespace Winfy.Tray.Tests
             gadgets.Toggle(gadgets.List[0]);
             run.Drain();
             check("fone fica conectando até responder", gadgets.Busy == "1", null);
+            check("desligado, a carga guardada pelo Windows não aparece", gadgets.List[0].Battery == -1, gadgets.List[0].Battery);
             things.All[0].Connected = true;
             gadgets.Tick();
             run.Drain();
             check("fone conectado", gadgets.Busy == "" && gadgets.List[0].Connected, null);
+            check("fone ligado mostra a carga", gadgets.List[0].Battery == 60, gadgets.List[0].Battery);
+            check("mouse sem informação de carga não inventa", gadgets.List[1].Battery == -1, gadgets.List[1].Battery);
             gadgets.Toggle(gadgets.List[0]);
             run.Now += 16000;
             gadgets.Tick();
@@ -504,7 +526,7 @@ namespace Winfy.Tray.Tests
             }
             if (name == "bluetooth")
             {
-                var s = new GadgetService(new FakeGadgets(), run);
+                var s = new GadgetService(new FakeGadgets(), new FakeGadgets(), run);
                 var v = new GadgetView(s, pc, () => run.Now, no, no, no);
                 v.Start();
                 run.Drain();

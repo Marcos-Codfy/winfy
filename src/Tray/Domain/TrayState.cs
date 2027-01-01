@@ -33,6 +33,10 @@ namespace Winfy.Tray.Domain
             Airplane;
         public string Language = "",
             Layout = "";
+
+        /// <summary>Fone ou outro aparelho Bluetooth ligado que informa a carga. Vazio e -1 quando não há.</summary>
+        public string Gadget = "";
+        public int GadgetBattery = -1;
         public bool HasMedia,
             Playing,
             CanNext,

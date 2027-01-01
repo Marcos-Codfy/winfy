@@ -52,6 +52,12 @@ namespace Winfy.Tray.Application
         void Press(MediaKey key);
     }
 
+    /// <summary>Carga dos aparelhos Bluetooth ligados ao computador.</summary>
+    interface IGadgetPower
+    {
+        GadgetPower[] Read();
+    }
+
     interface IProjection
     {
         ProjectMode Mode { get; set; }
@@ -136,6 +142,7 @@ namespace Winfy.Tray.Application
         public IKeyboard Keyboard;
         public IMedia Media;
         public IMediaKeys MediaKeys;
+        public IGadgetPower Power;
         public IProjection Projection;
         public IShell Shell;
         public IHiddenIcons Hidden;

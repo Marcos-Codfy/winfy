@@ -172,6 +172,8 @@ namespace Winfy.Tray.Presentation
                 () => s().BluetoothOn
             );
             blue.Menu = pc.ToggleBluetooth;
+            blue.Badge = () => s().BluetoothOn && s().GadgetBattery >= 0 ? s().GadgetBattery + "%" : "";
+            blue.Says = () => blue.Badge() == "" ? blue.Hint : s().Gadget + " com " + blue.Badge() + " de bateria";
             round("plane", "Modo avião", "Desligar Wi-Fi e Bluetooth", 1, 1, pc.ToggleAirplane, () => s().Airplane);
             WideTile show = null;
             show = Grid.At(
@@ -249,7 +251,7 @@ namespace Winfy.Tray.Presentation
             open("tasks", "Gerenciador de Tarefas", "Abrir o Gerenciador de Tarefas", 1, ShellTarget.TaskManager);
             open("timer", "Relógio", "Abrir cronômetro e alarmes", 2, ShellTarget.Stopwatch);
             open("cog", "Configurações", "Abrir as Configurações do Windows", 3, ShellTarget.Settings);
-            list.Add(Grid.At(new HintLine { Words = () => over() == null ? "" : over().Hint }, em, c, 0, 6 * p - .55f, full, 1.4f, 0));
+            list.Add(Grid.At(new HintLine { Words = () => over() == null ? "" : over().Help }, em, c, 0, 6 * p - .55f, full, 1.4f, 0));
             return list.ToArray();
         }
     }

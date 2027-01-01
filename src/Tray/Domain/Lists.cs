@@ -42,6 +42,7 @@ namespace Winfy.Tray.Domain
             Container = "";
         public GadgetKind Kind;
         public bool Connected;
+        public int Battery = -1; // -1: o aparelho não informa
 
         /// <summary>Só aparelhos de som aceitam conectar por comando; mouse e teclado se conectam sozinhos.</summary>
         public bool CanConnect;

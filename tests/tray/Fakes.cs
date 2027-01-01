@@ -15,6 +15,7 @@ namespace Winfy.Tray.Tests
             IKeyboard,
             IMedia,
             IMediaKeys,
+            IGadgetPower,
             IProjection,
             IShell,
             IHiddenIcons,
@@ -132,6 +133,13 @@ namespace Winfy.Tray.Tests
             Log.Add("tecla " + key);
         }
 
+        public GadgetPower[] Charges = new GadgetPower[0];
+
+        GadgetPower[] IGadgetPower.Read()
+        {
+            return Charges;
+        }
+
         ProjectMode mode = ProjectMode.Internal;
         ProjectMode IProjection.Mode
         {
@@ -212,6 +220,7 @@ namespace Winfy.Tray.Tests
                     Keyboard = this,
                     Media = this,
                     MediaKeys = this,
+                    Power = this,
                     Projection = this,
                     Shell = this,
                     Hidden = this,

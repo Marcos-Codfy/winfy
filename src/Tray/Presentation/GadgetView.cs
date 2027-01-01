@@ -76,6 +76,13 @@ namespace Winfy.Tray.Presentation
             });
         }
 
+        static string Connected(Gadget g)
+        {
+            return g.Battery >= 0 ? "Conectado, bateria em " + g.Battery + "%"
+                : g.CanConnect ? "Conectado, clique para desconectar"
+                : "Conectado";
+        }
+
         Note Say(string text)
         {
             return Keep<Note>("aviso", l => l.Text = text);
@@ -113,7 +120,7 @@ namespace Winfy.Tray.Presentation
                             busy ? (g.Connected ? "Desconectando…" : "Conectando…")
                             : gadgets.Failed == g.Id ? "Não respondeu. Está ligado e por perto?"
                             : asked == g.Id ? (g.Connected ? "Desligue no próprio aparelho" : "Conecta sozinho ao ligar o aparelho")
-                            : g.Connected ? "Conectado" + (g.CanConnect ? ", clique para desconectar" : "")
+                            : g.Connected ? Connected(g)
                             : g.CanConnect ? "Clique para conectar"
                             : "Desconectado";
                         r.Run = () =>

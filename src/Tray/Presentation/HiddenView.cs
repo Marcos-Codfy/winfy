@@ -139,7 +139,7 @@ namespace Winfy.Tray.Presentation
                         0
                     )
                 );
-            list.Add(Grid.At(new HintLine { Words = () => over() == null ? "" : over().Hint }, em, c, 0, Rows - 1.75f, full, 1.4f, 0));
+            list.Add(Grid.At(new HintLine { Words = () => over() == null ? "" : over().Help }, em, c, 0, Rows - 1.75f, full, 1.4f, 0));
             RowTile cog = null;
             cog = Grid.At(
                 new RowTile

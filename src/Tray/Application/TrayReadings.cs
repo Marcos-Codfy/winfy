@@ -70,6 +70,7 @@ namespace Winfy.Tray.Application
             bool? saver = pc.EnergySaver.On,
                 night = pc.NightLight.On;
             var mode = pc.Projection.Mode;
+            var gadget = GadgetPower.Main(pc.Power.Read());
             return s =>
             {
                 s.PanelKnown = true;
@@ -79,6 +80,8 @@ namespace Winfy.Tray.Application
                 s.Project = mode;
                 s.EnergySaver = saver;
                 s.NightLight = night;
+                s.Gadget = gadget == null ? "" : gadget.Name;
+                s.GadgetBattery = gadget == null ? -1 : gadget.Battery;
             };
         }
 

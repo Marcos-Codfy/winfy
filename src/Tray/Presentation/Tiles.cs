@@ -6,15 +6,33 @@ using Winfy.Tray.Domain;
 
 namespace Winfy.Tray.Presentation
 {
-    /// <summary>Botão redondo só com ícone.</summary>
+    /// <summary>Botão redondo com ícone e, se houver, uma informação curta embaixo, como a carga do fone.</summary>
     sealed class RoundTile : Widget
     {
+        public Func<string> Badge;
+
         protected override void Draw(Painter p, int now)
         {
             double lit = on.At(now);
-            DrawTile(p, now, lit, p.Tone(Icon));
-            float s = 1.65f * p.Em;
-            DrawIcon(p, Icon, Middle(Box, s, s), now, lit, true);
+            int tone = p.Tone(Icon);
+            DrawTile(p, now, lit, tone);
+            string badge = Badge == null ? "" : Badge();
+            float s = (badge == "" ? 1.65f : 1.35f) * p.Em;
+            var place = Middle(Box, s, s);
+            if (badge != "")
+            {
+                place.Offset(0, -.5f * p.Em);
+                p.Text(
+                    badge,
+                    new RectangleF(Box.Left, place.Bottom, Box.Width, 1.1f * p.Em),
+                    .82f,
+                    true,
+                    Side.Center,
+                    1,
+                    Contrast.Mix(p.Look.Ink, p.Look.OnInk, lit)
+                );
+            }
+            DrawIcon(p, Icon, place, now, lit, true);
         }
     }
 

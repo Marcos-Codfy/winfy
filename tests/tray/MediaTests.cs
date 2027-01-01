@@ -5,7 +5,7 @@ using Winfy.Tray.Domain;
 
 namespace Winfy.Tray.Tests
 {
-    /// <summary>Player: qual programa comandar, cliques seguidos e programas que não respondem.</summary>
+    /// <summary>Player: qual programa comandar, cliques seguidos e programas que não respondem. E a carga dos aparelhos.</summary>
     static class MediaTests
     {
         public static void Run(Action<string, bool> check)
@@ -13,6 +13,7 @@ namespace Winfy.Tray.Tests
             Choice(check);
             Commands(check);
             Queue(check);
+            Power(check);
         }
 
         static void Choice(Action<string, bool> check)
@@ -90,6 +91,41 @@ namespace Winfy.Tray.Tests
             s.PanelOpened();
             own.Drain();
             check("mexer no volume não segura a leitura da música", s.State.Playing && s.State.HasMedia);
+        }
+
+        static void Power(Action<string, bool> check)
+        {
+            var mouse = new GadgetPower
+            {
+                Name = "Mouse",
+                Battery = 10,
+                Connected = true,
+            };
+            var headset = new GadgetPower
+            {
+                Name = "Fone",
+                Battery = 60,
+                Connected = true,
+                Sound = true,
+            };
+            check("o fone vem antes do mouse", GadgetPower.Main(new[] { mouse, headset }) == headset);
+            headset.Connected = false;
+            check("fone desligado não conta", GadgetPower.Main(new[] { mouse, headset }) == mouse);
+            mouse.Battery = -1;
+            check("sem carga informada, nada aparece", GadgetPower.Main(new[] { mouse, headset }) == null);
+
+            var pc = new FakePc();
+            var run = new FakeRunner { Now = 1000 };
+            var s = new TrayService(pc.All, run, run);
+            headset.Connected = true;
+            pc.Charges = new[] { headset };
+            s.PanelOpened();
+            run.Drain();
+            check("a carga chega ao painel", s.State.GadgetBattery == 60 && s.State.Gadget == "Fone");
+            pc.Charges = new GadgetPower[0];
+            s.PanelOpened();
+            run.Drain();
+            check("aparelho saiu: a carga some", s.State.GadgetBattery == -1 && s.State.Gadget == "");
         }
     }
 }
