@@ -1,13 +1,40 @@
 using System;
+using System.Drawing;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
 namespace Winfy.Tray.Presentation
 {
     /// <summary>Redimensiona a imagem do painel enquanto ele abre e fecha. Em inteiros, porque roda a cada quadro.</summary>
-    static class Stretch
+    sealed class Stretch
     {
-        /// <summary>Desenha "from" encolhida em (left, top) e deixa o resto transparente. As duas imagens têm o mesmo tamanho.</summary>
-        public static void Into(int[] from, int[] to, int width, int height, double left, double top, double sx, double sy)
+        readonly int width,
+            height;
+        readonly int[] from,
+            to;
+
+        public Stretch(Size size)
+        {
+            width = size.Width;
+            height = size.Height;
+            from = new int[width * height];
+            to = new int[width * height];
+        }
+
+        public bool Fits(Size size)
+        {
+            return size.Width == width && size.Height == height;
+        }
+
+        /// <summary>Troca a imagem por ela mesma encolhida em (left, top), com o resto transparente.</summary>
+        public void Apply(IntPtr bits, double left, double top, double sx, double sy)
+        {
+            Marshal.Copy(bits, from, 0, from.Length);
+            Shrink(left, top, sx, sy);
+            Marshal.Copy(to, 0, bits, to.Length);
+        }
+
+        void Shrink(double left, double top, double sx, double sy)
         {
             int stepX = (int)(65536 / sx),
                 stepY = (int)(65536 / sy);

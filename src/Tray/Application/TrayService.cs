@@ -15,10 +15,9 @@ namespace Winfy.Tray.Application
         readonly IRunner run;
         readonly TrayStore store;
         readonly MediaService media;
+        readonly RadioService radios;
         int polls;
-        bool panel,
-            wifiBefore,
-            bluetoothBefore;
+        bool panel;
 
         public TrayState State
         {
@@ -54,6 +53,7 @@ namespace Winfy.Tray.Application
             run = runner;
             store = new TrayStore(runner);
             media = new MediaService(devices.Media, devices.MediaKeys, store, mediaRunner);
+            radios = new RadioService(devices.Radios, store, runner, Refuse);
             pc.Volume.Changed += () => store.Read("som", read.Volume);
         }
 
@@ -90,82 +90,17 @@ namespace Winfy.Tray.Application
 
         public void ToggleWifi()
         {
-            SetRadio("wifi", RadioKind.Wifi, !State.WifiOn);
+            radios.Toggle(RadioKind.Wifi);
         }
 
         public void ToggleBluetooth()
         {
-            SetRadio("bluetooth", RadioKind.Bluetooth, !State.BluetoothOn);
+            radios.Toggle(RadioKind.Bluetooth);
         }
 
-        // A internet do cabo ou do celular continua mesmo com o Wi-Fi desligado.
-        static void WithoutWifi(TrayState s)
-        {
-            if (s.Link == NetLink.None || s.Link == NetLink.Wifi)
-            {
-                s.Connected = false;
-                s.Link = NetLink.None;
-            }
-        }
-
-        void SetRadio(string icon, RadioKind kind, bool on)
-        {
-            store.Change(
-                s =>
-                {
-                    if (kind == RadioKind.Wifi)
-                    {
-                        s.WifiOn = on;
-                        if (!on)
-                            WithoutWifi(s);
-                    }
-                    else
-                        s.BluetoothOn = on;
-                    if (on)
-                        s.Airplane = false;
-                },
-                2500
-            );
-            store.Tell(icon, on);
-            run.Work("radio " + kind, () =>
-            {
-                if (!pc.Radios.Set(kind, on))
-                    Refuse(icon);
-            });
-        }
-
-        /// <summary>Desliga Wi-Fi e Bluetooth juntos; ao sair, religa só o que estava ligado.</summary>
         public void ToggleAirplane()
         {
-            bool on = !State.Airplane;
-            if (on)
-            {
-                wifiBefore = State.WifiOn;
-                bluetoothBefore = State.BluetoothOn;
-            }
-            bool wifi = !on && wifiBefore,
-                bluetooth = !on && bluetoothBefore;
-            store.Change(
-                s =>
-                {
-                    s.Airplane = on;
-                    s.WifiOn = wifi;
-                    s.BluetoothOn = bluetooth;
-                    if (!wifi)
-                        WithoutWifi(s);
-                },
-                2500
-            );
-            store.Tell("plane", on);
-            store.Tell("wifi", wifi);
-            run.Work("aviao", () =>
-            {
-                bool ok = pc.Radios.Set(RadioKind.Wifi, wifi);
-                if (pc.Radios.IsOn(RadioKind.Bluetooth).HasValue)
-                    ok &= pc.Radios.Set(RadioKind.Bluetooth, bluetooth);
-                if (!ok)
-                    Refuse("plane");
-            });
+            radios.ToggleAirplane();
         }
 
         public void ToggleEnergySaver()

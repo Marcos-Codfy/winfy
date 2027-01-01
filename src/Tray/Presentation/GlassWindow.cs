@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
-using System.Runtime.InteropServices;
 using Winfy.Tray.Domain;
 
 namespace Winfy.Tray.Presentation
@@ -21,6 +20,7 @@ namespace Winfy.Tray.Presentation
             held;
         Point pointer;
         readonly Shine shine = new Shine();
+        Stretch stretch; // só existe enquanto a janela abre ou fecha
         bool dirty = true,
             inside;
 
@@ -236,27 +236,18 @@ namespace Winfy.Tray.Presentation
         {
             if (sx == 1 && sy == 1)
             {
-                from = to = null;
+                stretch = null;
                 DrawAll(Bits, Surface, now);
                 Push((byte)Math.Round(255 * fade));
                 return;
             }
-            int size = Bounds.Width * Bounds.Height;
-            if (from == null || from.Length != size)
-            {
-                from = new int[size];
-                to = new int[size];
-            }
+            if (stretch == null || !stretch.Fits(Bounds.Size))
+                stretch = new Stretch(Bounds.Size);
             DrawAll(Bits, Surface, now);
             Flush();
-            Marshal.Copy(Bits, from, 0, size);
-            Stretch.Into(from, to, Bounds.Width, Bounds.Height, origin.X * (1 - sx), origin.Y * (1 - sy), sx, sy);
-            Marshal.Copy(to, 0, Bits, size);
+            stretch.Apply(Bits, origin.X * (1 - sx), origin.Y * (1 - sy), sx, sy);
             Push((byte)Math.Round(255 * fade));
         }
-
-        int[] from,
-            to;
 
         protected void DrawAll(IntPtr bits, Bitmap surface, int now)
         {
