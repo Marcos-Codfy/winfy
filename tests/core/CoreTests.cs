@@ -15,6 +15,8 @@ namespace Winfy.Tests
             ThemeTests.Run(Check);
             RequestTests.Run(Check);
             IslandTests.Run(Check);
+            RestTests.Run(Check);
+            FolderTests.Run(Check);
             Console.WriteLine(ok + " ok, " + bad + " falhas");
             return bad == 0 ? 0 : 1;
         }

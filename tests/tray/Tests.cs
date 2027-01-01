@@ -51,6 +51,7 @@ namespace Winfy.Tray.Tests
             CalendarTests.Run(Check);
             MediaTests.Run((n, p) => Check(n, p));
             MotionTests.Run((n, p) => Check(n, p));
+            StateTests.Run((n, p) => Check(n, p));
             HiddenTests.Run((n, p) => Check(n, p), Path.GetTempPath());
             LookTests.Run((n, p) => Check(n, p), File.ReadAllText(a[0]));
             foreach (string file in a)

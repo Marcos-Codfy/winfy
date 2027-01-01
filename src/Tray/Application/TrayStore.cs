@@ -49,7 +49,8 @@ namespace Winfy.Tray.Application
             if (!first)
                 foreach (var news in TrayNews.Between(old, s))
                     Told(news.Key, news.Value);
-            Changed();
+            if (first || !s.Same(old))
+                Changed();
         }
 
         /// <param name="hold">Por quanto tempo ignorar leituras.</param>
@@ -62,10 +63,12 @@ namespace Winfy.Tray.Application
         /// <summary>Muda o que está na tela sem segurar as leituras dos outros aparelhos.</summary>
         public void Show(Action<TrayState> patch)
         {
-            var s = State.Copy();
+            TrayState old = State,
+                s = old.Copy();
             patch(s);
             State = s;
-            Changed();
+            if (!s.Same(old))
+                Changed();
         }
 
         public void Tell(string icon, bool on)

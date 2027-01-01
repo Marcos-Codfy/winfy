@@ -43,6 +43,9 @@ namespace Winfy.Taskbar.Application
         /// <summary>Mede de novo. Falso se a barra não tem tamanho.</summary>
         bool Measure();
 
+        /// <summary>Conferência rápida: algo saiu do lugar, sumiu ou ficou coberto desde a conferência anterior.</summary>
+        bool Stirred();
+
         /// <summary>Esta janela é um dos blocos medidos.</summary>
         bool Owns(IntPtr window);
 

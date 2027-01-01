@@ -4,6 +4,7 @@ using System.IO;
 using Winfy.Bar.Application;
 using Winfy.Bar.Infrastructure;
 using Winfy.Bar.Presentation;
+using Winfy.Common;
 using Winfy.Desktop.Application;
 using Winfy.Desktop.Infrastructure;
 using Winfy.Tray.Domain;
@@ -19,6 +20,7 @@ namespace Winfy.Bar
     sealed class BarGlassHost : IDisposable
     {
         readonly string file;
+        readonly WatchedFolder folder;
         readonly Action<Exception> log;
         readonly IScreenReader reader = new ScreenReader();
         readonly IBackdrop scenery = new Backdrop();
@@ -30,8 +32,9 @@ namespace Winfy.Bar
             broken;
         PaintKit kit;
 
-        public BarGlassHost(string dataDir, Action<Exception> log)
+        public BarGlassHost(string dataDir, WatchedFolder folder, Action<Exception> log)
         {
+            this.folder = folder;
             file = File(dataDir);
             this.log = log;
         }
@@ -49,9 +52,9 @@ namespace Winfy.Bar
         /// <summary>Uma vez por segundo.</summary>
         public void Refresh(bool islands, byte alpha)
         {
-            bool look = islands && System.IO.File.Exists(file);
+            bool look = islands && folder.Has(file);
             string now =
-                look ? "vidro " + System.IO.File.GetLastWriteTimeUtc(file).Ticks
+                look ? "vidro " + folder.Written(file).Ticks
                 : alpha < 255 ? "ícones"
                 : "";
             if (now == mode)

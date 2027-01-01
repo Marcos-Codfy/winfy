@@ -63,6 +63,16 @@ namespace Winfy.Bar.Presentation
             get { return Visible && pointer; }
         }
 
+        /// <summary>Precisa de atenção logo: o ponteiro está na barra, ou há fundo para reler.</summary>
+        public bool Busy
+        {
+            get
+            {
+                var at = mouse.At;
+                return pointer || sampleAt != 0 || at != null && bar.Contains(at.Value);
+            }
+        }
+
         /// <summary>Confere se algo mudou atrás da barra e, só nesse caso, lê o fundo de novo.</summary>
         public void BackgroundChanged()
         {

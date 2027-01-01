@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Threading;
+using Winfy.Common;
 using Winfy.Tray.Application;
 using Winfy.Tray.Infrastructure;
 using Winfy.Tray.Presentation;
@@ -84,7 +85,9 @@ namespace Winfy.Wheel.Tests
         static int Live(string folder)
         {
             SetProcessDpiAwarenessContext(new IntPtr(-4));
-            var host = new WheelHost(folder, ex => File.AppendAllText(Path.Combine(folder, "erros.log"), ex + "\r\n"));
+            var host = new WheelHost(folder, new WatchedFolder(folder), ex =>
+                File.AppendAllText(Path.Combine(folder, "erros.log"), ex + "\r\n")
+            );
             var loop = new System.Windows.Forms.ApplicationContext();
             var t = new System.Windows.Forms.Timer { Interval = 500 };
             t.Tick += delegate

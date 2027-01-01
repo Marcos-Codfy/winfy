@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using Winfy.Bar;
@@ -35,7 +36,12 @@ namespace Winfy.Taskbar.Infrastructure
         /// <summary>Alguma opção depende do processo da barra.</summary>
         public bool Needed
         {
-            get { return new[] { StartIcon, Islands, Notices, Wheels }.Any(File.Exists) || TaskbarGlass.AlphaIn(Alpha) < 255; }
+            get { return NeededWith(File.Exists, TaskbarGlass.AlphaIn(Alpha)); }
+        }
+
+        public bool NeededWith(Func<string, bool> exists, byte alpha)
+        {
+            return alpha < 255 || new[] { StartIcon, Islands, Notices, Wheels }.Any(exists);
         }
     }
 }

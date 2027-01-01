@@ -49,15 +49,10 @@ namespace Winfy.Taskbar.Infrastructure
         }
 
         /// <summary>Refaz a transparência gravada, se a barra a perdeu.</summary>
-        public static void SetFrom(string file)
+        /// <param name="alpha">A que está gravada.</param>
+        public static void Keep(byte alpha)
         {
-            byte alpha;
-            if (
-                File.Exists(file)
-                && byte.TryParse(File.ReadAllText(file), out alpha)
-                && alpha < 255
-                && Bars().Any(b => (GetWindowLong(b, ExStyle) & Layered) == 0)
-            )
+            if (alpha < 255 && Bars().Any(b => (GetWindowLong(b, ExStyle) & Layered) == 0))
                 Set(alpha);
         }
 

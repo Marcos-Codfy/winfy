@@ -1,4 +1,5 @@
 using System;
+using Winfy.Common;
 using Winfy.Startup.Domain;
 using Winfy.Wheel.Presentation;
 
@@ -9,13 +10,15 @@ namespace Winfy.Wheel
     {
         readonly string dataDir,
             file;
+        readonly WatchedFolder folder;
         readonly Action<Exception> log;
         DateTime loaded;
         WheelPresenter shown;
         readonly StartRetry retry = new StartRetry(Environment.TickCount);
 
-        public WheelHost(string dataDir, Action<Exception> log)
+        public WheelHost(string dataDir, WatchedFolder folder, Action<Exception> log)
         {
+            this.folder = folder;
             this.dataDir = dataDir;
             file = WheelModule.File(dataDir);
             this.log = log;
@@ -24,7 +27,7 @@ namespace Winfy.Wheel
         /// <summary>Uma vez por segundo.</summary>
         public void Refresh()
         {
-            var time = System.IO.File.Exists(file) ? System.IO.File.GetLastWriteTimeUtc(file) : DateTime.MinValue;
+            var time = folder.Written(file);
             if (time == loaded && !retry.Due(Environment.TickCount))
             {
                 if (shown != null)

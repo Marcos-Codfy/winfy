@@ -8,9 +8,16 @@ namespace Winfy.Taskbar.Infrastructure
 {
     sealed class WindowsTaskbar : ITaskbar
     {
+        const int Lasting = 1000; // por quanto tempo valem as janelas internas e o monitor achados
         IntPtr start,
             tray,
             tasks;
+        int foundAt;
+        Rectangle trayBox,
+            tasksBox,
+            monitor;
+        bool shown;
+        IntPtr front;
 
         public IntPtr Handle { get; private set; }
         public bool Main { get; private set; }
@@ -39,7 +46,7 @@ namespace Winfy.Taskbar.Infrastructure
         }
         public Rectangle Monitor
         {
-            get { return Screen.FromRectangle(Area).Bounds; }
+            get { return monitor; }
         }
 
         public bool Measure()
@@ -47,14 +54,43 @@ namespace Winfy.Taskbar.Infrastructure
             var area = On(Handle);
             if (area.Width <= 0 || area.Height <= 0)
                 return false;
+            if (monitor.IsEmpty || area != Area || Environment.TickCount - foundAt >= Lasting)
+                Find(area);
             Area = area;
+            Rectangle s = Inside(start),
+                t = Inside(tray),
+                k = Inside(tasks);
+            if (Spots != "" && s == Start && t == trayBox && k == tasksBox)
+                return true;
+            Start = s;
+            trayBox = t;
+            tasksBox = k;
+            Spots = s + ";" + t + ";" + k;
+            return true;
+        }
+
+        void Find(Rectangle area)
+        {
+            foundAt = Environment.TickCount;
+            monitor = Screen.FromRectangle(area).Bounds;
             start = FindWindowEx(Handle, IntPtr.Zero, "Start", null);
             tray = FindWindowEx(Handle, IntPtr.Zero, "TrayNotifyWnd", null);
             IntPtr rebar = FindWindowEx(Handle, IntPtr.Zero, "ReBarWindow32", null);
             tasks = rebar == IntPtr.Zero ? rebar : FindWindowEx(rebar, IntPtr.Zero, "MSTaskSwWClass", null);
-            Start = Inside(start);
-            Spots = Start + ";" + Inside(tray) + ";" + Inside(tasks);
-            return true;
+        }
+
+        public bool Stirred()
+        {
+            var oldArea = Area;
+            string oldSpots = Spots;
+            bool wasShown = shown;
+            var oldFront = front;
+            if (!Measure())
+                return true;
+            shown = Shown;
+            var part = Start.IsEmpty ? new Rectangle(Point.Empty, Area.Size) : Start; // entre as ilhas aparece a janela de trás
+            front = GetAncestor(WindowFromPoint(new Point(Area.X + part.X + part.Width / 2, Area.Y + part.Y + part.Height / 2)), 2);
+            return Area != oldArea || !ReferenceEquals(Spots, oldSpots) || shown != wasShown || front != oldFront;
         }
 
         public bool Owns(IntPtr window)

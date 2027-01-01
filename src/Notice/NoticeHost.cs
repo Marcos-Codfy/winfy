@@ -1,4 +1,5 @@
 using System;
+using Winfy.Common;
 using Winfy.Notice.Presentation;
 using Winfy.Startup.Domain;
 
@@ -9,13 +10,15 @@ namespace Winfy.Notice
     {
         readonly string dataDir,
             file;
+        readonly WatchedFolder folder;
         readonly Action<Exception> log;
         DateTime loaded;
         NoticePresenter shown;
         readonly StartRetry retry = new StartRetry(Environment.TickCount);
 
-        public NoticeHost(string dataDir, Action<Exception> log)
+        public NoticeHost(string dataDir, WatchedFolder folder, Action<Exception> log)
         {
+            this.folder = folder;
             this.dataDir = dataDir;
             file = NoticeModule.File(dataDir);
             this.log = log;
@@ -24,7 +27,7 @@ namespace Winfy.Notice
         /// <summary>Uma vez por segundo.</summary>
         public void Refresh()
         {
-            var time = System.IO.File.Exists(file) ? System.IO.File.GetLastWriteTimeUtc(file) : DateTime.MinValue;
+            var time = folder.Written(file);
             if (time == loaded && !retry.Due(Environment.TickCount))
             {
                 if (shown != null)

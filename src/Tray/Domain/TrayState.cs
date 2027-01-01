@@ -56,6 +56,39 @@ namespace Winfy.Tray.Domain
             return (TrayState)MemberwiseClone();
         }
 
+        /// <summary>Mostra exatamente o mesmo: não há o que redesenhar.</summary>
+        public bool Same(TrayState o)
+        {
+            return WifiOn == o.WifiOn
+                && Connected == o.Connected
+                && Link == o.Link
+                && Bars == o.Bars
+                && Network == o.Network
+                && Volume == o.Volume
+                && Brightness == o.Brightness
+                && Muted == o.Muted
+                && Battery == o.Battery
+                && Charging == o.Charging
+                && HasBluetooth == o.HasBluetooth
+                && BluetoothOn == o.BluetoothOn
+                && Airplane == o.Airplane
+                && Language == o.Language
+                && Layout == o.Layout
+                && Gadget == o.Gadget
+                && GadgetBattery == o.GadgetBattery
+                && HasMedia == o.HasMedia
+                && Playing == o.Playing
+                && CanNext == o.CanNext
+                && CanPrevious == o.CanPrevious
+                && Title == o.Title
+                && Artist == o.Artist
+                && Cover == o.Cover
+                && Project == o.Project
+                && PanelKnown == o.PanelKnown
+                && EnergySaver == o.EnergySaver
+                && NightLight == o.NightLight;
+        }
+
         /// <summary>Quanto cada parte do ícone aparece no estado atual.</summary>
         public double Shown(string icon, string role)
         {

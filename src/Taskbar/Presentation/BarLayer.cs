@@ -15,6 +15,8 @@ namespace Winfy.Taskbar.Presentation
         readonly IBarTones reader;
         readonly BarTrim trim;
         readonly IslandTrack track = new IslandTrack();
+        readonly BarRest rest = new BarRest();
+        const int Recheck = 10; // segundos entre as releituras da cor da borda sem nenhum aviso
         Rectangle[] islands = new Rectangle[0];
         Color[] tones = new Color[0]; // cor da barra na ponta esquerda e na direita de cada ilha
         IslandShape shape;
@@ -23,7 +25,10 @@ namespace Winfy.Taskbar.Presentation
         bool rimmed,
             covered;
         int movedAt,
-            sampleAt;
+            sampleAt,
+            unread,
+            measured;
+        bool lightBefore;
         Slide startLeft;
         Rectangle button;
 
@@ -57,6 +62,24 @@ namespace Winfy.Taskbar.Presentation
         /// <summary>Onde a bandeja original fica na tela, ou vazio se ela não está recortada.</summary>
         public Rectangle TrayArea { get; private set; }
 
+        /// <summary>Nada mudou nesta barra há algum tempo: não há o que refazer.</summary>
+        /// <param name="time">Quando os blocos foram medidos.</param>
+        /// <param name="lively">O ponteiro está por perto ou algo se move nas camadas.</param>
+        public bool Resting(int time, bool lively, int now)
+        {
+            if (bar.Stirred() || lively || Moving || time != measured)
+                rest.Stir(now);
+            measured = time;
+            return rest.Resting(now);
+        }
+
+        /// <summary>Outra janela veio para a frente: a cor atrás da barra pode ser outra.</summary>
+        public void BackgroundChanged(int now)
+        {
+            sampleAt = now + 450;
+            rest.Stir(now);
+        }
+
         /// <summary>Acompanha a barra. Devolve verdadeiro quando os botões saíram do lugar e vale medir de novo.</summary>
         /// <param name="parts">Blocos medidos na tela; nulo sem ilhas.</param>
         /// <param name="time">Quando os blocos foram medidos.</param>
@@ -68,6 +91,9 @@ namespace Winfy.Taskbar.Presentation
             if (shape == null || shape.Scale != area.Height / 48f)
                 shape = new IslandShape(area.Height / 48f);
 
+            if (light != lightBefore)
+                sampleAt = now + 700; // o Windows troca a cor da barra aos poucos
+            lightBefore = light;
             int delay;
             bool moved = FollowButtons(area, now, out delay);
             FollowIslands(parts, time, area, centered, moved ? delay : (int?)null, now);
@@ -203,7 +229,7 @@ namespace Winfy.Taskbar.Presentation
         {
             trim.Check();
             cut.Check();
-            if (sampleAt == 0 && !covered)
+            if (sampleAt == 0 && !covered && (++unread >= Recheck || tones.Length != islands.Length * 2))
                 Sample();
             if (rimmed)
                 trim.KeepBehind();
@@ -211,6 +237,7 @@ namespace Winfy.Taskbar.Presentation
 
         void Sample()
         {
+            unread = 0;
             tones = reader.Read(islands, tones, bar.Area.Location, shape == null ? 1 : shape.Scale, bar.OnTop);
         }
 

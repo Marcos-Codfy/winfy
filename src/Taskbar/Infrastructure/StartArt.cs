@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.IO;
+using Winfy.Common;
 
 namespace Winfy.Taskbar.Infrastructure
 {
@@ -8,10 +9,12 @@ namespace Winfy.Taskbar.Infrastructure
     sealed class StartArt
     {
         readonly string file;
+        readonly WatchedFolder folder;
         DateTime loaded;
 
-        public StartArt(string file)
+        public StartArt(string file, WatchedFolder folder)
         {
+            this.folder = folder;
             this.file = file;
         }
 
@@ -20,15 +23,15 @@ namespace Winfy.Taskbar.Infrastructure
 
         public void Refresh()
         {
-            if (!File.Exists(file))
-            {
-                Image = null;
-                loaded = DateTime.MinValue;
-                return;
-            }
-            var time = File.GetLastWriteTimeUtc(file);
+            var time = folder.Written(file);
             if (time == loaded)
                 return;
+            if (time == DateTime.MinValue)
+            {
+                Image = null;
+                loaded = time;
+                return;
+            }
             try
             {
                 using (var ms = new MemoryStream(File.ReadAllBytes(file)))

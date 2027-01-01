@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.IO;
+using Winfy.Common;
 using Winfy.Startup.Domain;
 using Winfy.Tray.Presentation;
 
@@ -16,6 +16,7 @@ namespace Winfy.Tray
         const int Wait = 220; // tempo para a barra se redesenhar sem a bandeja original, antes de ler o fundo
         readonly string dataDir,
             file;
+        readonly WatchedFolder folder;
         readonly Action<Exception> log;
         TrayPresenter tray;
         DateTime loaded;
@@ -23,8 +24,9 @@ namespace Winfy.Tray
         int polled;
         readonly StartRetry retry = new StartRetry(Environment.TickCount);
 
-        public TrayHost(string dataDir, Action<Exception> log)
+        public TrayHost(string dataDir, WatchedFolder folder, Action<Exception> log)
         {
+            this.folder = folder;
             this.dataDir = dataDir;
             this.log = log;
             file = TrayModule.File(dataDir);
@@ -45,7 +47,7 @@ namespace Winfy.Tray
         /// <summary>Uma vez por segundo, ou mais vezes enquanto a barra está sendo montada.</summary>
         public void Refresh(bool islands)
         {
-            var time = islands && File.Exists(file) ? File.GetLastWriteTimeUtc(file) : DateTime.MinValue;
+            var time = islands ? folder.Written(file) : DateTime.MinValue;
             int now = Environment.TickCount;
             if (time != loaded || retry.Due(now))
             {

@@ -18,8 +18,10 @@ namespace Winfy.Taskbar.Infrastructure
         readonly AutoResetEvent wake = new AutoResetEvent(false);
         volatile bool on;
         readonly int born = Environment.TickCount;
+        int closeUntil;
 
-        // Ao abrir, mede sem descanso até achar os botões e acompanha de perto enquanto a barra termina de se montar.
+        // Medir custa caro ao Explorer. Ao abrir, mede sem descanso até achar os botões; depois de uma mudança, acompanha de
+        // perto por alguns segundos; no resto do tempo só confere de vez em quando, porque o Windows avisa quando algo muda.
         int Pause
         {
             get
@@ -30,7 +32,8 @@ namespace Winfy.Taskbar.Infrastructure
                     none = found.Count == 0;
                 return none && age < 60000 ? 60
                     : age < 6000 ? 400
-                    : 1500;
+                    : Volatile.Read(ref closeUntil) - Environment.TickCount > 0 ? 900
+                    : 6000;
             }
         }
 
@@ -56,6 +59,7 @@ namespace Winfy.Taskbar.Infrastructure
         /// <summary>Mede agora, sem esperar o próximo ciclo.</summary>
         public void Hurry()
         {
+            Volatile.Write(ref closeUntil, Environment.TickCount + 2500);
             wake.Set();
         }
 
@@ -107,12 +111,6 @@ namespace Winfy.Taskbar.Infrastructure
         static Rectangle[] Measure(IntPtr bar, CacheRequest cache)
         {
             var root = AutomationElement.FromHandle(bar);
-            var frame = root.FindFirst(
-                TreeScope.Descendants,
-                new PropertyCondition(AutomationElement.AutomationIdProperty, "TaskbarFrame")
-            );
-            if (frame == null)
-                return null; // com o menu Iniciar ou outro painel aberto o Windows não informa os botões
             var full = root.Current.BoundingRectangle;
             var buttons = new List<Rectangle>();
             Rectangle tray = Rectangle.Empty;
@@ -138,7 +136,7 @@ namespace Winfy.Taskbar.Infrastructure
                     buttons.Add(r);
             }
             if (buttons.Count == 0)
-                return null;
+                return null; // com o menu Iniciar ou outro painel aberto o Windows não informa os botões
             return Group(buttons, tray, (int)(full.Height / 2)).ToArray();
         }
 

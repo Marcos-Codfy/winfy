@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 using Winfy.Bar;
+using Winfy.Common;
 using Winfy.Desktop.Infrastructure;
 using Winfy.Notice;
 using Winfy.Startup.Infrastructure;
@@ -26,6 +26,7 @@ namespace Winfy.Taskbar
         const int Quick = 25,
             Calm = 80; // intervalo do relógio enquanto a barra é montada e depois
 
+        readonly WatchedFolder folder;
         readonly BarFiles files;
         readonly TrayHost tray;
         readonly BarGlassHost glass;
@@ -46,17 +47,20 @@ namespace Winfy.Taskbar
             inside;
         int refreshAt,
             measureAt;
+        byte alpha = 255;
+        DateTime alphaAt;
 
         public TaskbarHost(string dataDir, Action<Exception> log)
         {
+            folder = new WatchedFolder(dataDir);
             files = new BarFiles(dataDir);
-            tray = new TrayHost(dataDir, log);
-            glass = new BarGlassHost(dataDir, log);
-            notices = new NoticeHost(dataDir, log);
-            wheels = new WheelHost(dataDir, log);
-            art = new StartArt(files.StartIcon);
+            tray = new TrayHost(dataDir, folder, log);
+            glass = new BarGlassHost(dataDir, folder, log);
+            notices = new NoticeHost(dataDir, folder, log);
+            wheels = new WheelHost(dataDir, folder, log);
+            art = new StartArt(files.StartIcon, folder);
             opening = new TaskbarOpening(bars, new Curtain(() => TaskbarGlass.AlphaIn(files.Alpha)), new StartClock(dataDir));
-            front.Changed += glass.BackgroundChanged;
+            front.Changed += FrontChanged;
             pacer = new FramePacer(Update);
             timer.Tick += delegate
             {
@@ -81,6 +85,7 @@ namespace Winfy.Taskbar
                 l.Dispose();
             layers.Clear();
             tray.Dispose();
+            folder.Dispose();
         }
 
         // Roda a cada quadro enquanto algo se move e poucas vezes por segundo no resto do tempo.
@@ -94,10 +99,12 @@ namespace Winfy.Taskbar
                 int now = Environment.TickCount;
                 if (opening.Building && !opening.Arrived(now))
                     return;
-                if (refreshAt == 0 || now - refreshAt >= 0)
+                bool whole = refreshAt == 0 || now - refreshAt >= 0;
+                if (whole)
                 {
-                    refreshAt = now + (opening.Building ? 150 : 1000);
-                    if (!files.Needed)
+                    refreshAt = now + (opening.Building ? 150 : ToNextSecond());
+                    ReadAlpha();
+                    if (!files.NeededWith(folder.Has, alpha))
                     {
                         timer.Stop();
                         ExitThread();
@@ -107,7 +114,7 @@ namespace Winfy.Taskbar
                 }
                 bool moving = false;
                 foreach (var pair in layers)
-                    moving |= Follow(pair.Key, pair.Value, now);
+                    moving |= Follow(pair.Key, pair.Value, whole, now);
                 if (measureAt != 0 && now - measureAt >= 0)
                 {
                     measureAt = 0;
@@ -124,11 +131,32 @@ namespace Winfy.Taskbar
             }
         }
 
-        bool Follow(IntPtr bar, BarLayer layer, int now)
+        // A volta de cada segundo acompanha o relógio do Windows: o minuto troca na hora certa.
+        static int ToNextSecond()
+        {
+            int left = 1000 - DateTime.Now.Millisecond + 15;
+            return left < 300 ? left + 1000 : left;
+        }
+
+        void FrontChanged()
+        {
+            int now = Environment.TickCount;
+            glass.BackgroundChanged();
+            foreach (var l in layers.Values)
+                l.BackgroundChanged(now);
+            if (measureAt == 0)
+                measureAt = now + IslandPlan.Settled; // um programa pode ter aberto ou fechado
+        }
+
+        /// <param name="whole">Uma vez por segundo passa por tudo, mesmo em repouso.</param>
+        bool Follow(IntPtr bar, BarLayer layer, bool whole, int now)
         {
             int time = 0;
             layer.Apps = glass.Of(bar);
             var blocks = parts.On ? parts.Of(bar, out time) : null;
+            bool resting = layer.Resting(time, opening.Building || layer.Apps != null && layer.Apps.Busy, now);
+            if (resting && !whole)
+                return false;
             if (layer.Follow(art.Image, blocks, time, light, centered, now))
                 measureAt = now + IslandPlan.Settled;
             if (layer.Apps != null)
@@ -147,11 +175,20 @@ namespace Winfy.Taskbar
                 timer.Interval = Calm;
         }
 
+        void ReadAlpha()
+        {
+            var time = folder.Written(files.Alpha);
+            if (time == alphaAt)
+                return;
+            alpha = TaskbarGlass.AlphaIn(files.Alpha);
+            alphaAt = time;
+        }
+
         // Cerca de uma vez por segundo: relê as opções, procura barras novas e refaz a transparência delas.
         void Refresh()
         {
-            parts.On = File.Exists(files.Islands);
-            glass.Refresh(parts.On, TaskbarGlass.AlphaIn(files.Alpha));
+            parts.On = folder.Has(files.Islands);
+            glass.Refresh(parts.On, alpha);
             notices.Refresh();
             if (!opening.Building)
                 wheels.Refresh();
@@ -167,7 +204,7 @@ namespace Winfy.Taskbar
             }
             if (opening.Hidden)
                 return;
-            TaskbarGlass.SetFrom(files.Alpha);
+            TaskbarGlass.Keep(alpha);
             opening.Second();
         }
 

@@ -147,8 +147,13 @@ namespace Winfy.Notice.Infrastructure
             return GetDpiForMonitor(MonitorFromPoint(p, 2), 0, out x, out y) == 0 ? x : 96;
         }
 
+        // Refazer um recorte igual obrigaria o Explorer a se redesenhar a cada segundo.
         static void Cut(IntPtr w, bool on)
         {
+            const int Empty = 1;
+            Rect box;
+            if (on && GetWindowRgnBox(w, out box) == Empty)
+                return;
             SetWindowRgn(w, on ? CreateRectRgn(0, 0, 0, 0) : IntPtr.Zero, true);
         }
 
@@ -181,6 +186,9 @@ namespace Winfy.Notice.Infrastructure
 
         [DllImport("user32.dll")]
         static extern int SetWindowRgn(IntPtr window, IntPtr region, bool redraw);
+
+        [DllImport("user32.dll")]
+        static extern int GetWindowRgnBox(IntPtr window, out Rect box);
 
         [DllImport("gdi32.dll")]
         static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
