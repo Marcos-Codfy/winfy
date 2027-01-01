@@ -1,7 +1,7 @@
 // Opções do tema do Windows e regras que não dependem da tela.
 import { WALLPAPERS, BRAND } from './wallpapers.js';
 import { ICON_STYLES } from '../art/icons.js';
-import { LOOKS, ICONS, COLORS, LAYOUTS, palette as trayPalette } from '../tray/model.js';
+import { LOOKS, ICONS, COLORS, LAYOUTS, rgb, palette as trayPalette } from '../tray/model.js';
 
 const { violet: V, tangerine: T, cyan: C, yellow: Y } = BRAND;
 export const ACCENTS = [
@@ -12,8 +12,8 @@ export const ACCENTS = [
 ];
 export const GLASS = [
   ['Vidro fosco', 255, 'Desfoca o que está atrás'],
-  ['Translúcida', 205, 'Deixa ver um pouco do fundo'],
-  ['Transparente', 150, 'Mostra bastante o fundo'],
+  ['Translúcida', 190, 'Vidro fumê, fundo suavizado'],
+  ['Transparente', 110, 'Quase só a borda do vidro'],
   ['Sólida', 255, 'Cor cheia, mais fácil de ler'],
   ['Vidro da bandeja', 150, 'O mesmo vidro da bandeja, com ícones vivos'],
 ]; // nome, opacidade
@@ -95,6 +95,9 @@ export const TRAY_GLASS = 4,
 export const TRAY_COLORS = [...COLORS, ['minhas', 'Minhas cores']],
   OWN = TRAY_COLORS.length - 1;
 const OWN_KEYS = ['trayC1', 'trayC2', 'trayC3', 'trayC4', 'trayTint', 'trayInk'];
+/** Vidros da barra em ilhas, desenhados pelo Winfy: [película, desfoque, lente]. */
+const SMOKE = [88, 80, 108],
+  CLEAR = { 1: [0.6, 7, 12], 2: [0.05, 0, 20] };
 // tray: 0 é a bandeja original; de 1 em diante, a posição em LOOKS.
 export const lightOf = w => (WALLPAPERS[w].light ? 2 : 0);
 const preset = (w, i, a, more) => ({ w, i, a, bar: 0, title: 0, left: 0, term: 1, ...EXTRA, light: lightOf(w), ...more });
@@ -116,6 +119,25 @@ export const hasTray = c => !!c.islands && c.tray > 0;
 export const glassOf = c => (c.glass === TRAY_GLASS && !c.islands ? 2 : c.glass);
 /** Aparência do vidro fora da bandeja: a mesma dela ou, com a original, o Básico. */
 export const glassLook = c => trayOf(hasTray(c) ? c : { ...c, ...trayPreset(BASIC), trayDrops: 0 });
+/** Vidro que o Winfy desenha atrás dos aplicativos, ou nulo quando fica o material do Windows. */
+export const barLook = c => {
+  const kind = glassOf(c);
+  if (!c.islands) return null;
+  if (kind === TRAY_GLASS) return glassLook(c);
+  if (!CLEAR[kind]) return null;
+  const [alpha, blur, lens] = CLEAR[kind],
+    light = isLight(c),
+    accent = c.bar && !light,
+    tint = light ? [250, 248, 253] : accent ? rgb(ACCENTS[c.a][1]).map(v => Math.round(v * 0.72)) : kind === 1 ? SMOKE : [18, 9, 36];
+  const look = { id: 'barra' + kind, tint, alpha, blur, lens, split: 0, rim: 'branco', ink: light ? '#120924' : '#ffffff' };
+  return { look, icons: 'cheio', color: 'branco', layout: 'ilha' };
+};
+/** Opacidade da barra do Windows. A mais transparente só vale quando o papel de parede dá leitura ao relógio. */
+export const barAlpha = c => {
+  const alpha = GLASS[glassOf(c)][1],
+    reads = isLight(c) === !!WALLPAPERS[c.w].light;
+  return reads ? alpha : Math.max(alpha, 185);
+};
 /** Tecla que abre a conversão com um arquivo na mão, e atalho das ferramentas: [valor, nome]. */
 export const WHEEL_KEYS = [
     ["'", 'Apóstrofo'],

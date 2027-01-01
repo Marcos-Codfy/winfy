@@ -3,12 +3,12 @@ import css from '../../ui/tray.css';
 import * as M from '../tray/model.js';
 import { tray, popup } from '../tray/tray.js';
 import { fitGlass, glassLayers } from '../tray/glass.js';
-import { icon } from '../tray/icons.js';
+import { icon, battery } from '../tray/icons.js';
 import { TOOLS, FORMATS, placeOf } from '../wheel/model.js';
 import { TOOL_ART } from '../wheel/icons.js';
 
 // Os estilos da bandeja valem só dentro dela.
-document.head.append(Object.assign(document.createElement('style'), { textContent: `@scope (.glasstray){${css}}` }));
+document.head.append(Object.assign(document.createElement('style'), { textContent: `@scope (.glasstray,.trayart){${css}}` }));
 const PC = {
   wifi: true,
   bluetooth: true,
@@ -67,7 +67,6 @@ async function dress(host, o, url, html) {
     lift = M.tileLift(look),
     set = (k, v) => host.style.setProperty(k, v);
   rounds.set(host, mine);
-  host.dataset.icons = o.icons;
   host.dataset.rim = look.rim;
   set('--ink', look.ink);
   set('--lift', lift);
@@ -77,7 +76,8 @@ async function dress(host, o, url, html) {
     set('--c' + (i + 1), c);
     set('--on' + (i + 1), M.onColors(look, color, i)[0]);
   });
-  host.innerHTML = html;
+  // O desenho dos ícones fica em um elemento interno: dentro de @scope, o seletor não alcança atributos do próprio quadro.
+  host.innerHTML = `<div class="style" data-icons="${o.icons}">${html}</div>`;
   host.querySelectorAll('.glass').forEach(el => fitGlass(el, look, look.alpha, 1));
   if (!url) return;
   const canvas = await wallOf(url);
@@ -105,8 +105,7 @@ export const paintNotice = (host, o, url) =>
     `<div class="glass pill">${glassLayers}<div class="line">${icon('sound')}<i class="rail"><b></b></i><span>45</span></div></div>`,
   );
 
-const drawn = id =>
-  TOOL_ART[id] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${TOOL_ART[id].map(p => `<path d="${p[2]}"/>`).join('')}</svg>` : icon(id);
+const drawn = id => icon(id, '', TOOL_ART[id]);
 const wheel = (items, x, on, [title, note, tag]) =>
   `<div class="wheel" style="left:${x}px">${items
     .map((t, i) => {
@@ -126,6 +125,9 @@ export const paintWheels = (host, o, url, convert, tools) =>
       (tools ? wheel(TOOLS, convert ? 1260 : 960, 2, ['Capturar', 'Foto de uma área', '']) : ''),
   );
 
+/** Amostra de um desenho de ícones: rede, som e bateria. */
+export const iconArt = style =>
+  `<span class="trayart" aria-hidden="true"><span class="style" data-icons="${style}">${icon('wifi')}${icon('sound')}${battery(60)}</span></span>`;
 /** Amostra pequena de cada vidro, para os botões de escolha. */
 export const trayArt = l => {
   const [a, b, c] = M.palette(l, l.color);

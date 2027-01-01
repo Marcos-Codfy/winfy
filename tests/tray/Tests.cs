@@ -50,6 +50,7 @@ namespace Winfy.Tray.Tests
             Lists.Run(Check);
             CalendarTests.Run(Check);
             HiddenTests.Run((n, p) => Check(n, p), Path.GetTempPath());
+            LookTests.Run((n, p) => Check(n, p), File.ReadAllText(a[0]));
             foreach (string file in a)
                 Looks(file);
             Console.WriteLine(ok + " ok, " + bad + " falhas");

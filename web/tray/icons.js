@@ -1,12 +1,17 @@
 import { toneOf } from './model.js';
-// VIEW: ícones em grade 24x24, traço 2. "a" são formas que podem ser preenchidas; "l", só traço; "i", detalhe interno, vazado no estilo Cheio. O segundo valor é o papel da parte na animação.
+// VIEW: ícones em grade 24x24. "a" são formas que podem ser preenchidas; "l", só traço; "i", detalhe interno, vazado no estilo Cheio;
+// "f", sombra que só aparece em Dois tons; "r", recipiente, como o corpo da bateria. O segundo valor é o papel da parte na animação.
+// Grossura e preenchimento de cada desenho ficam em tray.css e em IconStyle.cs.
 const a = (d, c = '') => [['a', c, d]],
   l = (d, c = '') => [['l', c, d]],
   i = (d, c = '') => [['i', c, d]],
+  f = (d, c = '') => [['f', c, d]],
+  r = (d, c = '') => [['r', c, d]],
   join = (...x) => x.flat();
 export const ART = {
   chevron: join(l('M6 14.500l6-6 6 6', 'move')),
   wifi: join(
+    f('M12 19.500L2.600 8.200a13.300 13.300 0 0 1 18.800 0z', 'fan'),
     a('M12 17.600a1.200 1.200 0 1 0 0 2.400 1.200 1.200 0 0 0 0-2.400z', 'dot'),
     l('M8.600 14.800a4.800 4.800 0 0 1 6.800 0', 'w1'),
     l('M5.600 11.500a9 9 0 0 1 12.800 0', 'w2'),
@@ -84,12 +89,15 @@ export const ART = {
     a('M16 5.800a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400z', 'a'),
     a('M8 13.800a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400z', 'b'),
   ),
-  battery: l(
-    'M4.500 6.500h18a2.500 2.500 0 0 1 2.500 2.500v6a2.500 2.500 0 0 1-2.500 2.500h-18A2.500 2.500 0 0 1 2 15V9a2.500 2.500 0 0 1 2.500-2.500zM28 10.500v3',
+  battery: join(
+    r(
+      'M4.500 6.500h18a2.500 2.500 0 0 1 2.500 2.500v6a2.500 2.500 0 0 1-2.500 2.500h-18A2.500 2.500 0 0 1 2 15V9a2.500 2.500 0 0 1 2.500-2.500z',
+    ),
+    l('M28 10.500v3'),
   ),
 };
 const paths = parts => parts.map(([k, role, d]) => `<path class="${k} ${role}" d="${d}"/>`).join('');
-export const icon = (name, extra = '') =>
-  `<svg class="ic ic-${name} t${toneOf(name)} ${extra}" viewBox="0 0 24 24" aria-hidden="true">${paths(ART[name])}</svg>`;
+export const icon = (name, extra = '', parts = ART[name]) =>
+  `<svg class="ic ic-${name} t${toneOf(name)} ${extra}" viewBox="0 0 24 24" aria-hidden="true">${paths(parts)}</svg>`;
 export const battery = pct =>
-  `<svg class="ic ic-battery t2" viewBox="0 0 30 24" aria-hidden="true">${paths(ART.battery)}<rect class="juice" x="4.700" y="9.200" width="${(17.6 * pct) / 100}" height="5.600" rx="1.200"/></svg>`;
+  `<svg class="ic ic-battery t2" viewBox="0 0 30 24" aria-hidden="true">${paths(ART.battery)}<rect class="juice" style="--p:${pct / 100}"/></svg>`;

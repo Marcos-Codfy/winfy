@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Winfy.Tray.Domain
 {
-    /// <summary>Parte de um ícone: forma que pode ser preenchida (a), traço (l) ou detalhe interno (i), e o papel dela na animação.</summary>
+    /// <summary>Parte de um ícone: o tipo (veja IconStyle; "l" é só traço) e o papel dela na animação.</summary>
     sealed class IconPart
     {
         public readonly char Kind;
@@ -54,7 +54,10 @@ namespace Winfy.Tray.Domain
         public int[] Tones =  { 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF },
             On =  { 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF };
         public uint[] Rim = { 0xD9FFFFFF, 0x26FFFFFF, 0x80FFFFFF, 0x26FFFFFF, 0xD9FFFFFF }; // cores em volta da borda, 0xAARRGGBB
-        public double RimWidth = 1;
+        public double RimWidth = 1,
+            GlowWidth = 3.2,
+            GlowForce = .26;
+        public int Glow = 0xFFFFFF; // luz por dentro da borda
         public bool Drops,
             Protect = true;
         public IconFill Fill = IconFill.Duo;

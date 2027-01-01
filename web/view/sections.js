@@ -3,7 +3,7 @@ import { WALLPAPERS } from '../model/wallpapers.js';
 import { ICON_STYLES } from '../art/icons.js';
 import { LOOKS, ICONS, COLORS, LAYOUTS, resolve } from '../tray/model.js';
 import { icon } from '../tray/icons.js';
-import { trayArt } from './glasstray.js';
+import { trayArt, iconArt } from './glasstray.js';
 import {
   ACCENTS,
   GLASS,
@@ -203,7 +203,14 @@ const PAGES = {
           plain,
         ) +
         (!plain && c.trayColor === OWN ? ownColors(c) : '') +
-        choice('trayIcons', 'Desenho dos ícones', 'Muda só o preenchimento.', indexed(ICONS.map(x => [x[1]])), c.trayIcons, plain) +
+        choice(
+          'trayIcons',
+          'Desenho dos ícones',
+          'Vale para a bandeja, o painel rápido e os avisos.',
+          ICONS.map((x, i) => [x[1], i, x[2], iconArt(x[0])]),
+          c.trayIcons,
+          plain,
+        ) +
         choice('trayDrops', 'Formato', 'Uma peça só ou cada grupo em seu vidro.', indexed(LAYOUTS.map(x => [x[1]])), c.trayDrops, plain),
     ];
   },

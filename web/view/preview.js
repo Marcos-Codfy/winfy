@@ -1,7 +1,20 @@
 // Prévia da área de trabalho em 1920x1080, reduzida para caber no quadro.
 import { ICON_STYLES } from '../art/icons.js';
 import { paintTray, paintApps, paintNotice, paintWheels } from './glasstray.js';
-import { ACCENTS, KINDS, PLACES, isLight, hasTray, trayOf, glassOf, glassLook, TRAY_GLASS, hasWheels, wheelLook } from '../model/theme.js';
+import {
+  ACCENTS,
+  KINDS,
+  PLACES,
+  isLight,
+  hasTray,
+  trayOf,
+  glassOf,
+  glassLook,
+  barLook,
+  barAlpha,
+  hasWheels,
+  wheelLook,
+} from '../model/theme.js';
 import { folderIcon, placeIcon, binIcon, startButton, itemIcon } from './artwork.js';
 
 export const VIEWS = ['Área de trabalho', 'Explorador', 'Janelas'];
@@ -63,6 +76,7 @@ export function paintPreview(frame, vm, view, close) {
     c.light === 2 && 'soft',
     'glass' + glassOf(c),
     c.islands && 'islands',
+    barLook(c) && 'drawn',
     c.bar && !isLight(c) && 'accentbar',
     c.title && 'accentborder',
     c.left && 'left',
@@ -71,6 +85,7 @@ export function paintPreview(frame, vm, view, close) {
     .filter(Boolean)
     .join(' ');
   s.style.setProperty('--a', ACCENTS[c.a][1]);
+  s.style.setProperty('--see', (barAlpha(c) / 2.55).toFixed(1) + '%');
   if (url)
     put(part('.wall'), url, el => {
       el.style.backgroundImage = `url(${url})`;
@@ -111,10 +126,11 @@ export function paintPreview(frame, vm, view, close) {
   if (hasTray(c)) put(tray, JSON.stringify(trayOf(c)) + near + url, el => paintTray(el, trayOf(c), url, near));
   else put(tray, '', el => (el.innerHTML = ''));
   let under = part('.under');
-  if (glassOf(c) !== TRAY_GLASS) under?.remove();
+  const drawn = barLook(c);
+  if (!drawn) under?.remove();
   else {
     if (!under) part('.pins').prepend((under = Object.assign(document.createElement('i'), { className: 'glasstray under' })));
-    put(under, [glass, c.left, c.start, vm.desktop.pins.length, url].join(), el => paintApps(el, glassLook(c), url));
+    put(under, [JSON.stringify(drawn), c.left, c.start, vm.desktop.pins.length, url].join(), el => paintApps(el, drawn, url));
   }
   const warn = part('.notice');
   if (close !== 'avisos') put(warn, '', el => (el.innerHTML = ''));

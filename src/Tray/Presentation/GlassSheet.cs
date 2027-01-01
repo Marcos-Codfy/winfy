@@ -40,6 +40,11 @@ namespace Winfy.Tray.Presentation
             this.panes = panes;
             still = new int[width * height];
             frame = new int[width * height];
+            // Ao trocar de monitor, o trecho lido pode não tocar mais a janela: nesse caso vale ela inteira.
+            var whole = new Rectangle(0, 0, width, height);
+            valid.Intersect(whole);
+            if (valid.Width < 2 || valid.Height < 2)
+                valid = whole;
             foreach (var p in panes)
                 Shade(p, radius);
             foreach (var p in panes)
@@ -105,19 +110,10 @@ namespace Winfy.Tray.Presentation
                     lens[y * w + x] = g;
                 }
             });
-            int r = GlassLens.BlurRadius(look.Blur * k);
-            if (r > 0)
-            {
-                var spare = new int[lens.Length];
-                for (int i = 0; i < 3; i++)
-                {
-                    Blur(lens, spare, w, h, r);
-                    Blur(spare, lens, h, w, r);
-                }
-            } // cada passada devolve a imagem virada
+            SoftFocus.Apply(lens, w, h, GlassLens.BlurRadius(look.Blur * k));
             double alpha = Contrast.SafeAlpha(Contrast.Distinct(lens), look, lift);
             double line = Math.Max(1, look.RimWidth * k),
-                soft = 3.2 * k,
+                soft = look.GlowWidth * k,
                 deep = Math.Max(soft, line + 1);
             var rims = new List<Edge>[h]; // por linha: cada uma é feita por um núcleo
             Parallel.For(0, h, y =>
@@ -140,7 +136,7 @@ namespace Winfy.Tray.Presentation
                     // Luz por dentro da borda, mais forte em cima.
                     double inside = Math.Max(0, 1 + d / soft);
                     if (inside > 0)
-                        c = Contrast.Mix(c, 0xFFFFFF, inside * inside * (y < h / 2 ? .26 : .12));
+                        c = Contrast.Mix(c, look.Glow, inside * inside * look.GlowForce * (y < h / 2 ? 1 : .46));
                     still[at] = Over(still[at], c, cover);
                     double rim = cover - GlassLens.Cover(d + line);
                     if (rim > .01)
@@ -174,42 +170,6 @@ namespace Winfy.Tray.Presentation
                 right = x0 + 1 < v.Right ? 1 : 0,
                 down = y0 + 1 < v.Bottom ? stride : 0;
             return Contrast.Mix(Contrast.Mix(a[i], a[i + right], fx), Contrast.Mix(a[i + down], a[i + down + right], fx), fy);
-        }
-
-        // Média móvel na horizontal, devolvendo a imagem deitada: duas passadas desfocam nos dois sentidos.
-        static void Blur(int[] a, int[] o, int w, int h, int r)
-        {
-            int n = 2 * r + 1;
-            var part = new byte[n * 256];
-            for (int i = 0; i < part.Length; i++)
-                part[i] = (byte)(i / n); // tabela no lugar de três divisões por ponto
-            // Em faixas de 16 linhas: como a saída é deitada, linhas vizinhas dividem a mesma linha de cache e os núcleos se atrapalhariam.
-            Parallel.For(0, (h + 15) / 16, band =>
-            {
-                for (int y = band * 16; y < Math.Min(h, band * 16 + 16); y++)
-                {
-                    int row = y * w,
-                        red = 0,
-                        green = 0,
-                        blue = 0;
-                    for (int x = -r; x <= r; x++)
-                    {
-                        int c = a[row + Math.Max(0, Math.Min(w - 1, x))];
-                        red += c >> 16 & 255;
-                        green += c >> 8 & 255;
-                        blue += c & 255;
-                    }
-                    for (int x = 0; x < w; x++)
-                    {
-                        o[x * h + y] = part[red] << 16 | part[green] << 8 | part[blue];
-                        int add = a[row + Math.Min(w - 1, x + r + 1)],
-                            cut = a[row + Math.Max(0, x - r)];
-                        red += (add >> 16 & 255) - (cut >> 16 & 255);
-                        green += (add >> 8 & 255) - (cut >> 8 & 255);
-                        blue += (add & 255) - (cut & 255);
-                    }
-                }
-            });
         }
 
         // Cor cheia por cima de um ponto já multiplicado pela transparência.

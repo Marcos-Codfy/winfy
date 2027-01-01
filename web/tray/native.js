@@ -6,9 +6,11 @@ import { TOOL_ART } from '../wheel/icons.js';
 // Filete em volta do vidro, em AARRGGBB, na mesma ordem do degradê de tray.css.
 const RIMS = {
   branco: ['d9ffffff', '26ffffff', '80ffffff', '26ffffff', 'd9ffffff'],
-  codfy: ['ffe3c8ff', '807b2cbf', 'ffff9a52', '807b2cbf', 'ffe3c8ff'],
+  eclipse: ['ffffe9c9', '66ff8a2a', 'ffff9a52', '66ff8a2a', 'ffffe9c9'],
   prisma: ['ffffffff', 'ff00f5d4', 'ff7b9bff', 'ffc79bf2', 'ffff9a52', 'ffccff00', 'ffffffff'],
 };
+/** Luz por dentro da borda: cor, largura e força. */
+const GLOWS = { eclipse: 'ff8a2a|9|.5' };
 const hex = c => c.replace('#', ''),
   ofRgb = c => c.map(v => v.toString(16).padStart(2, '0')).join('');
 
@@ -30,7 +32,8 @@ export function trayFile(o) {
     tones: tones.map(hex),
     on: on.map(c => hex(c[0])),
     rim: RIMS[look.rim],
-    rimwidth: look.rim === 'prisma' ? 1.5 : 1,
+    rimwidth: look.rim === 'branco' ? 1 : 1.5,
+    ...(GLOWS[look.rim] && { glow: GLOWS[look.rim] }),
     light: isLight(look) ? 1 : 0,
     layout,
     icons,

@@ -49,13 +49,15 @@ namespace Winfy.Tray.Presentation
                 var state = p.G.Save();
                 var path = p.Kit.Path(part.Path);
                 Move(p.G, path.GetBounds(), pose);
-                bool dot = part.Role == "dot";
-                if (part.Kind == 'a' && (dot || p.Look.Fill != IconFill.Line))
-                    using (var b = new SolidBrush(p.Of(color, alpha * (dot || p.Look.Fill == IconFill.Solid ? 1 : .42))))
+                bool dot = part.Role == "dot"; // o ponto do Wi-Fi é sempre cheio
+                double fill = dot ? 1 : IconStyle.Fill(p.Look.Fill, part.Kind);
+                float stroke = dot ? 0 : IconStyle.Stroke(p.Look.Fill, part.Kind);
+                if (fill > 0)
+                    using (var b = new SolidBrush(p.Of(color, alpha * fill)))
                         p.G.FillPath(b, path);
-                if (!dot)
+                if (stroke > 0)
                     using (
-                        var pen = new Pen(p.Of(part.Kind == 'i' && p.Look.Fill == IconFill.Solid ? cut : color, alpha), 2)
+                        var pen = new Pen(p.Of(part.Kind == IconStyle.Detail && p.Look.Fill == IconFill.Solid ? cut : color, alpha), stroke)
                         {
                             StartCap = LineCap.Round,
                             EndCap = LineCap.Round,
@@ -72,12 +74,17 @@ namespace Winfy.Tray.Presentation
 
         static void Juice(Painter p, int color, Pose pose, int percent, bool charging)
         {
-            p.Fill(
-                new RectangleF(4.7f, 9.2f, (float)(17.6 * Math.Max(4, percent) / 100 * pose.ScaleX), 5.6f),
-                1.2f,
-                color,
-                charging ? .55 : 1
-            );
+            double part = Math.Max(4, percent) / 100.0 * pose.ScaleX;
+            if (p.Look.Fill == IconFill.Solid)
+            {
+                // A carga ocupa o corpo inteiro; o corte reto mostra o nível.
+                var saved = p.G.Save();
+                p.G.SetClip(new RectangleF(2, 6, (float)(23 * part), 12), CombineMode.Intersect);
+                p.Fill(new RectangleF(2, 6.5f, 23, 11), 2.5f, color, charging ? .55 : 1);
+                p.G.Restore(saved);
+            }
+            else
+                p.Fill(new RectangleF(4.7f, 9.2f, (float)(17.6 * part), 5.6f), 1.2f, color, charging ? .55 : 1);
             if (!charging)
                 return;
             var bolt = p.Kit.Path("M14.500 5.500L9.500 12.700h3.600L12 18.500l5.400-7.600h-3.700z");

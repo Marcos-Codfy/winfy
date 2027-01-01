@@ -29,18 +29,19 @@ export const LOOKS = [
     color: 'codfy',
   },
   {
-    id: 'aurora',
-    name: 'Aurora',
-    note: 'Violeta da Codfy, ícones em cor',
-    tint: [78, 18, 140],
-    alpha: 0.56,
-    blur: 7,
-    lens: 22,
+    id: 'eclipse',
+    name: 'Eclipse',
+    note: 'Escuro, com a borda acesa em laranja',
+    tint: [14, 6, 12],
+    alpha: 0.6,
+    blur: 5,
+    lens: 24,
     split: 0,
-    rim: 'codfy',
-    ink: '#ffffff',
+    rim: 'eclipse',
+    ink: '#fff1de',
     icons: 'duplo',
-    color: 'codfy',
+    color: 'branco',
+    lit: ['#ff9a52', '#1a0a06'],
   },
   {
     id: 'prisma',
@@ -100,9 +101,9 @@ export const LOOKS = [
   },
 ];
 export const ICONS = [
-  ['linha', 'Linha'],
-  ['cheio', 'Cheio'],
-  ['duplo', 'Dois tons'],
+  ['linha', 'Linha', 'Traço fino'],
+  ['cheio', 'Cheio', 'Formas sólidas'],
+  ['duplo', 'Dois tons', 'Miolo mais claro'],
 ];
 export const COLORS = [
   ['branco', 'Neutro'],
@@ -190,9 +191,7 @@ export const toneOf = name => TONES[name] ?? 3;
 /** Botão ligado: a cor do ícone vira o fundo e o desenho escurece ou clareia. */
 export const onColors = (look, color, tone) =>
   color === 'branco'
-    ? isLight(look)
-      ? ['#5f1f96', '#ffffff']
-      : ['#ffffff', '#5f1f96']
+    ? (look.lit ?? (isLight(look) ? ['#5f1f96', '#ffffff'] : ['#ffffff', '#5f1f96']))
     : [palette(look, color)[tone], isLight(look) ? '#ffffff' : '#120924'];
 export const isLight = look => look.light ?? luminance(rgb(look.ink)) < 0.2;
 /** "color" é o nome de uma paleta ou os quatro tons escolhidos pela pessoa. */
@@ -238,11 +237,11 @@ const nudge = (color, to, ok) => {
 
 /**
  * Junta o vidro com as cores escolhidas. Uma cor que ficaria ilegível é clareada ou escurecida até o mínimo de leitura.
- * @param {{look:string,color:string,own?:{tones:string[],tint:string,ink:string}}} o
+ * @param {{look:string|object,color:string,own?:{tones:string[],tint:string,ink:string}}} o
  * @returns {{look:object,color:string|string[],changed:boolean[]}} changed: quais das seis cores mudaram (quatro tons, vidro, texto)
  */
 export function resolve({ look: id, color, own }) {
-  const base = lookOf(id);
+  const base = typeof id === 'string' ? lookOf(id) : id;
   if (!own) return { look: base, color, changed: [] };
   const wanted = own.tint ? rgb(own.tint) : base.tint,
     light = ratio(DARK, wanted) > ratio(WHITE, wanted),

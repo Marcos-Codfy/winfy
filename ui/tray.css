@@ -5,9 +5,10 @@
 .glow{opacity:0;transition:opacity .25s;background:radial-gradient(9em circle at var(--mx,50%) var(--my,50%),#ffffff38,transparent 70%)}
 .glass:hover>.glow{opacity:1}
 .rim{--a:#ffffffd9;--b:#ffffff26;--c:#ffffff80;padding:1px;background:conic-gradient(from var(--turn,-45deg),var(--a),var(--b) 25%,var(--c) 50%,var(--b) 75%,var(--a));mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-[data-rim=codfy]>.rim{--a:#e3c8ff;--b:#7b2cbf80;--c:#ff9a52}
+[data-rim=eclipse]>.rim{--a:#ffe9c9;--b:#ff8a2a66;--c:#ff9a52;padding:1.5px}
 [data-rim=prisma]>.rim{padding:1.5px;background:conic-gradient(from var(--turn,-45deg),#fff,#00f5d4,#7b9bff,#c79bf2,#ff9a52,#ccff00,#fff)}
 .glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 .12em .3em #ffffff40,inset 0 -.2em .5em #ffffff1a,0 .3em 1em #0000003d}
+[data-rim=eclipse]::after{box-shadow:inset 0 .1em .9em #ff8a2a99,inset 0 -.1em .7em #ff8a2a4d,0 .3em 1em #0000003d}
 .in{position:relative;z-index:1}
 /* ---- bandeja ---- */
 .tray{position:absolute;right:.6em;bottom:.2em;display:flex;gap:.5em}
@@ -16,10 +17,15 @@
 .hit{position:relative;overflow:hidden;display:flex;align-items:center;height:3em;padding:0 .6em;border:0;border-radius:1.5em;background:none;cursor:pointer;transition:background-color .18s,transform .3s var(--spring)}
 .ic{width:1.35em;height:1.35em;flex:none;overflow:visible;fill:none;stroke:var(--t);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s var(--spring)}
 .ic *{transform-box:fill-box;transform-origin:center}
-.t0{--t:var(--c1);--on:var(--on1)}.t1{--t:var(--c2);--on:var(--on2)}.t2{--t:var(--c3);--on:var(--on3)}.t3{--t:var(--c4);--on:var(--on4)}.ic-battery{width:1.7em}.juice{fill:var(--t);stroke:none;transform-origin:left!important}
-.ic .a{fill:none}.ic-wifi .a{fill:var(--t);stroke:none}
-[data-icons=cheio] .ic .a{fill:var(--t)}[data-icons=cheio] .ic .i{stroke:var(--on-ink)}[data-icons=cheio] [aria-pressed=true] .ic .i{stroke:var(--on)}
-[data-icons=duplo] .ic:not(.ic-wifi) .a{fill:color-mix(in srgb,var(--t) 42%,transparent)}
+.t0{--t:var(--c1);--on:var(--on1)}.t1{--t:var(--c2);--on:var(--on2)}.t2{--t:var(--c3);--on:var(--on3)}.t3{--t:var(--c4);--on:var(--on4)}.ic-battery{width:1.7em}.juice{fill:var(--t);stroke:none;transform-origin:left!important;x:4.7px;y:9.2px;width:calc(var(--p)*17.6px);height:5.6px;rx:1.2px}
+/* Os três desenhos, com os mesmos números de IconStyle.cs. */
+.ic .f{fill:none;stroke:none}
+[data-icons=linha] .ic{stroke-width:1.5}
+[data-icons=cheio] .ic .l{stroke-width:2.8}[data-icons=cheio] .ic .a{fill:var(--t)}[data-icons=cheio] .ic .r{fill:var(--t);fill-opacity:.4;stroke:none}
+[data-icons=cheio] .ic .i{stroke:var(--on-ink)}[data-icons=cheio] [aria-pressed=true] .ic .i{stroke:var(--on)}
+[data-icons=cheio] .juice{x:2px;y:6.5px;width:23px;height:11px;rx:2.5px;clip-path:inset(0 calc(100% - var(--p)*100%) 0 0)}
+[data-icons=duplo] .ic .a{fill:var(--t);fill-opacity:.42}[data-icons=duplo] .ic .f,[data-icons=duplo] .ic .r{fill:var(--t);fill-opacity:.3}
+.ic .dot{fill:var(--t)!important;fill-opacity:1!important;stroke:none}
 .w1,.w2,.w3{transition:opacity .25s}.desligado .w1,.desligado .w2,.desligado .w3{opacity:.3}
 .mute{opacity:0}.mudo .mute{opacity:1}.mudo .w1,.mudo .w2,.baixo .w2{opacity:0}
 .two{display:grid;line-height:1.25;text-align:center}.end{text-align:right}.two b,.bat b{font-weight:600;font-variant-numeric:tabular-nums}

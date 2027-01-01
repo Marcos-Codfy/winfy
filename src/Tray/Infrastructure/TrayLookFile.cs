@@ -37,6 +37,14 @@ namespace Winfy.Tray.Infrastructure
             };
             string light;
             look.Light = v.TryGetValue("light", out light) ? light == "1" : Contrast.Luminance(look.Ink) < .2; // arquivos antigos não têm a linha
+            string glow;
+            if (v.TryGetValue("glow", out glow))
+            {
+                var g = glow.Split('|');
+                look.Glow = Color(g[0]);
+                look.GlowWidth = Number(g[1]);
+                look.GlowForce = Number(g[2]);
+            }
             if (look.Tones.Length != 4 || look.On.Length != 4)
                 throw new FormatException("A bandeja precisa de quatro tons.");
             foreach (var p in v.Where(p => p.Key.StartsWith("icon.")))

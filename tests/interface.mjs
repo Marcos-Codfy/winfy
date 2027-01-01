@@ -214,9 +214,20 @@ try {
   check(
     'Básico vem todo em branco',
     await js(
-      `const g=getComputedStyle(q('.glasstray'));return [1,2,3,4].every(i=>g.getPropertyValue('--c'+i).trim()==='#ffffff')&&q('.glasstray').dataset.icons==='cheio'`,
+      `const g=getComputedStyle(q('.glasstray'));return [1,2,3,4].every(i=>g.getPropertyValue('--c'+i).trim()==='#ffffff')&&q('.glasstray [data-icons]').dataset.icons==='cheio'`,
     ),
   );
+  const drawing = [];
+  for (const style of [0, 1, 2]) {
+    await js(`q('input[name=trayIcons][value="${style}"]').click()`);
+    drawing.push(
+      await js(
+        `const s=(x,k)=>getComputedStyle(q('.glasstray .tray '+x))[k];return [s('.ic-wifi .w1','strokeWidth'),s('.ic-sound .a','fillOpacity'),s('.ic-sound .a','fill'),s('.ic-battery .r','fill')].join()`,
+      ),
+    );
+  }
+  check('cada desenho de ícone muda a prévia', new Set(drawing).size === 3, drawing);
+  await js(`q('input[name=trayIcons][value="1"]').click()`);
   await js(`q('input[name=trayColor][value="4"]').click()`);
   check('Minhas cores mostra seis seletores', await js(`return document.querySelectorAll('[data-live^=tray]').length===6`));
   await js(`const e=q('[data-live=trayC1]');e.value='#ff0088';e.dispatchEvent(new Event('input',{bubbles:true}))`);
